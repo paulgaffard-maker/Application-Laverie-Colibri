@@ -1,0 +1,1883 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Laverie Colibri</title>
+<meta name="claude:search" content="Prototype d'application mobile pour une laverie automatique écologique ouverte 24h/24 : état des machines, lancement d'un lavage ou d'un séchage, portefeuille prépayé, code d'accès nocturne, conseils de lavage, suivi de l'eau et de l'électricité, et espace gérant avec chiffre d'affaires et avis. Interface verte et bleu glacier, en français et en anglais.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%231F4D3A'/%3E%3Cg fill='none' stroke='%23F7F5EF' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M8 23 24 25'/%3E%3Cpath d='M24 25c2-5 8-6 11-3s3 8 0 12c-4 5-9 10-13 18'/%3E%3Cpath d='M35 22c5-4 13-10 23-14-4 8-11 14-18 18'/%3E%3Cpath d='M37 28c7-2 15-3 21-1-7 4-14 5-20 5'/%3E%3C/g%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE  calme, net, rassurant — un vrai produit, pas une maquette
+   IDEA   le ticket de laverie : cartes arrondies, chiffres nets, une machine = une pastille de couleur
+   PICTURE le colibri en trait fin, l'état du parc machines en grille colorée
+   COLOUR vert profond du logo dominant, bleu glacier pour l'énergie et les actions secondaires, blanc cassé ; anthracite la nuit
+   TYPE   Figtree, 4 tailles ; LAYOUT colonne mobile 480px, barre de navigation basse à 5 entrées */
+:root{color-scheme:light dark;
+--bg:light-dark(#F7F5EF,#161A19);--card:light-dark(#FFFFFF,#1F2422);--soft:light-dark(#ECEBE5,#272D2B);
+--ink:light-dark(#18211D,#EEF1EE);--mute:light-dark(#5E6A64,#A3AEA8);--line:light-dark(#E1DFD8,#323A37);
+--green:light-dark(#1F4D3A,#7CC4A1);--greenS:light-dark(#E3EEE7,#1E3329);--onGreen:light-dark(#FFFFFF,#0F1A15);
+--ice:light-dark(#2F7F99,#8FCFE3);--iceS:light-dark(#E2F1F6,#1B2D33);
+--ok:light-dark(#2E8B57,#6BD39A);--busy:light-dark(#D9822B,#F0A85A);--hs:light-dark(#C0392B,#F07B6E);--wait:light-dark(#8A6BB8,#B9A0E0)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Figtree,system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.app{max-width:480px;margin:0 auto;min-height:100vh;display:flex;flex-direction:column;padding-bottom:84px}
+header.top{display:flex;align-items:center;gap:10px;padding:14px 18px 6px}
+header.top .brand{display:flex;align-items:center;gap:10px;color:var(--green);font-weight:700;font-size:18px;flex:1;text-decoration:none;background:none;border:0;padding:0;cursor:pointer;font-family:inherit}
+.logo{width:36px;height:36px;color:var(--green);flex:none}
+.iconbtn{width:44px;height:44px;border-radius:14px;border:1px solid var(--line);background:var(--card);color:var(--ink);display:grid;place-items:center;cursor:pointer;position:relative;font:inherit}
+.iconbtn svg{width:20px;height:20px}
+.dot{position:absolute;top:8px;right:8px;width:9px;height:9px;border-radius:50%;background:var(--hs);border:2px solid var(--card)}
+main{padding:6px 18px 24px;display:flex;flex-direction:column;gap:14px}
+h1{font-size:28px;line-height:1.1;margin:6px 0 0;text-wrap:balance}
+h2{font-size:19px;line-height:1.2;margin:0}
+h3{font-size:16px;margin:0}
+p{margin:0}
+.mute{color:var(--mute)}.small{font-size:13.5px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:16px}
+.card.green{background:var(--green);color:var(--onGreen);border-color:transparent}
+.card.ice{background:var(--iceS);border-color:transparent}
+.card.soft{background:var(--soft);border-color:transparent}
+.row{display:flex;align-items:center;gap:10px}.between{justify-content:space-between}.wrap{flex-wrap:wrap}
+.grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.stack{display:flex;flex-direction:column;gap:10px}
+.big{font-size:30px;font-weight:700;line-height:1.1;white-space:nowrap}
+.btn{min-height:48px;border-radius:14px;border:0;padding:0 18px;font:600 16px/1 Figtree,system-ui,sans-serif;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;background:var(--green);color:var(--onGreen);text-decoration:none;transition:transform .12s,opacity .12s}
+.btn svg{width:20px;height:20px;flex:none}.cta svg{width:24px;height:24px}
+.btn:active{transform:scale(.98)}.btn[disabled]{opacity:.45;cursor:not-allowed}
+.btn.full{width:100%}.btn.sec{background:var(--soft);color:var(--ink)}.btn.ice{background:var(--ice);color:#fff}
+.btn.ghost{background:transparent;color:var(--green);border:1.5px solid var(--green)}.btn.danger{background:var(--hs);color:#fff}
+.btn.sm{min-height:38px;padding:0 12px;font-size:14px;border-radius:11px}
+.card.green .btn{background:var(--onGreen);color:var(--green)}
+.cta{min-height:64px;font-size:18px;border-radius:18px}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid var(--ice);outline-offset:2px}
+.pill{display:inline-flex;align-items:center;gap:6px;border-radius:99px;padding:3px 10px;font-size:13px;font-weight:600;white-space:nowrap}
+.pill::before{content:"";width:8px;height:8px;border-radius:50%;background:currentColor}
+.st-free{color:var(--ok);background:color-mix(in srgb,var(--ok) 14%,transparent)}
+.st-busy{color:var(--busy);background:color-mix(in srgb,var(--busy) 16%,transparent)}
+.st-hs{color:var(--hs);background:color-mix(in srgb,var(--hs) 14%,transparent)}
+.st-waiting{color:var(--wait);background:color-mix(in srgb,var(--wait) 16%,transparent)}
+.tag{display:inline-block;font-size:12px;font-weight:600;padding:2px 8px;border-radius:8px;background:var(--soft);color:var(--mute);white-space:nowrap}
+.tag.src-constructeur{background:var(--greenS);color:var(--green)}.tag.src-estimation{background:var(--iceS);color:var(--ice)}
+.chips{display:flex;gap:8px;flex-wrap:wrap}
+.chip{min-height:44px;padding:0 14px;border-radius:12px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);font:600 15px Figtree,system-ui,sans-serif;cursor:pointer;display:inline-flex;align-items:center;gap:6px}
+.chip[aria-pressed=true]{border-color:var(--green);background:var(--greenS);color:var(--green)}
+.chip small{font-weight:500;color:var(--mute)}
+.opt{display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:12px;min-height:72px;text-align:left}
+.seg{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);background:var(--soft);border-radius:14px;padding:4px;gap:4px}
+.seg button{min-height:42px;border:0;border-radius:11px;background:transparent;color:var(--mute);font:600 15px Figtree,system-ui,sans-serif;cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--card);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.12)}
+label.f{display:flex;flex-direction:column;gap:6px;font-weight:600;font-size:14px}
+input,select,textarea{font:16px Figtree,system-ui,sans-serif;color:var(--ink);background:var(--card);border:1.5px solid var(--line);border-radius:12px;min-height:48px;padding:10px 12px;width:100%}
+textarea{min-height:90px;resize:vertical}
+.switch{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:52px;cursor:pointer}
+.switch input{appearance:none;width:50px;height:30px;min-height:0;border-radius:99px;background:var(--line);position:relative;border:0;padding:0;flex:none;cursor:pointer;transition:background .15s}
+.switch input::after{content:"";position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff;transition:left .15s}
+.switch input:checked{background:var(--green)}.switch input:checked::after{left:23px}
+.list{display:flex;flex-direction:column}
+.li{display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--line);background:none;border-left:0;border-right:0;border-top:0;width:100%;text-align:left;color:inherit;font:inherit;cursor:pointer}
+.li:last-child{border-bottom:0}
+.ic{width:40px;height:40px;border-radius:12px;background:var(--soft);display:grid;place-items:center;flex:none;color:var(--green)}
+.ic svg{width:20px;height:20px}
+.li .grow{flex:1}
+.num{font-variant-numeric:tabular-nums;white-space:nowrap}
+.meter{height:12px;border-radius:99px;background:var(--soft);overflow:hidden}
+.meter i{display:block;height:100%;background:var(--green);border-radius:99px}
+.meter.ice i{background:var(--ice)}
+.bars{display:flex;align-items:flex-end;gap:3px;height:120px;padding-top:6px}
+.bars i{flex:1;background:var(--green);border-radius:4px 4px 0 0;min-height:2px;position:relative}
+.bars i.alt{background:var(--ice)}
+.kv{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 12px;font-size:15px}
+.kv dt{color:var(--mute)}.kv dd{margin:0;text-align:right;font-weight:600;font-variant-numeric:tabular-nums}
+.note{font-size:13px;color:var(--mute);border-left:3px solid var(--ice);padding:2px 0 2px 10px}
+.banner{display:flex;gap:10px;align-items:flex-start;border-radius:16px;padding:12px 14px;background:var(--iceS);font-size:14.5px}
+.banner.warn{background:color-mix(in srgb,var(--busy) 15%,var(--card))}
+.code{font-size:44px;font-weight:700;letter-spacing:.18em;font-variant-numeric:tabular-nums;text-align:center;padding:8px 0}
+.empty{text-align:center;color:var(--mute);padding:24px 8px}
+.tabs{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px;scrollbar-width:none}
+.tabs .chip{flex:none}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{text-align:left;padding:8px 6px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:12.5px;color:var(--mute);font-weight:600}
+td.r,th.r{text-align:right}
+.scroll{overflow-x:auto}
+.mapcard{border-radius:20px;overflow:hidden;background:var(--iceS);position:relative;height:150px}
+.mapcard svg{width:100%;height:100%;display:block}
+.machgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px}
+.mach{border-radius:18px;padding:12px;background:var(--card);border:1.5px solid var(--line);display:flex;flex-direction:column;gap:6px;text-align:left;cursor:pointer;color:inherit;font:inherit}
+.mach .pill{align-self:flex-start}.mach span{white-space:normal}
+.mach .id{font-size:22px;font-weight:700}
+.mach.free{border-color:color-mix(in srgb,var(--ok) 55%,transparent)}
+.mach.busy{border-color:color-mix(in srgb,var(--busy) 55%,transparent)}
+.mach.hs{border-color:color-mix(in srgb,var(--hs) 55%,transparent);opacity:.8}
+.stars{display:flex;gap:6px}
+.stars button{width:48px;height:48px;border-radius:12px;border:1.5px solid var(--line);background:var(--card);cursor:pointer;color:var(--line);display:grid;place-items:center}
+.stars button.on{color:#E0A526;border-color:#E0A526}
+.stars svg{width:26px;height:26px}
+.searchbox{position:relative}
+nav.bottom{position:fixed;left:0;right:0;bottom:0;background:color-mix(in srgb,var(--card) 92%,transparent);backdrop-filter:blur(10px);border-top:1px solid var(--line);z-index:20;padding-bottom:env(safe-area-inset-bottom)}
+nav.bottom .in{max-width:480px;margin:0 auto;display:grid;grid-template-columns:repeat(5,minmax(0,1fr))}
+nav.bottom button{min-height:66px;border:0;background:none;color:var(--mute);font:600 12px Figtree,system-ui,sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;cursor:pointer}
+nav.bottom button svg{width:23px;height:23px}
+nav.bottom button[aria-current=page]{color:var(--green)}
+nav.bottom button.wash span.b{width:46px;height:46px;margin-top:-18px;border-radius:16px;background:var(--green);color:var(--onGreen);display:grid;place-items:center;box-shadow:0 6px 16px rgba(31,77,58,.35)}
+.toast{position:fixed;left:50%;bottom:92px;transform:translateX(-50%);max-width:440px;width:calc(100% - 32px);background:var(--ink);color:var(--bg);border-radius:14px;padding:12px 16px;font-size:15px;z-index:60;box-shadow:0 10px 30px rgba(0,0,0,.25);animation:up .25s ease}
+@keyframes up{from{transform:translate(-50%,12px);opacity:0}}
+.modal{position:fixed;inset:0;background:rgba(10,16,13,.5);z-index:50;display:flex;align-items:flex-end;justify-content:center}
+.sheet{background:var(--bg);width:100%;max-width:480px;max-height:92vh;overflow:auto;border-radius:24px 24px 0 0;padding:18px 18px 26px;display:flex;flex-direction:column;gap:14px;animation:sheet .22s ease}
+@keyframes sheet{from{transform:translateY(30px);opacity:.4}}
+.sheet .grab{width:42px;height:5px;border-radius:9px;background:var(--line);margin:0 auto}
+.proto{font-size:12.5px;color:var(--mute);text-align:center;padding:4px 18px 14px}
+.hero{display:flex;flex-direction:column;align-items:center;text-align:center;gap:10px;padding:28px 0 8px}
+.hero .logo{width:92px;height:92px}
+@media(min-width:700px){.app{border-left:1px solid var(--line);border-right:1px solid var(--line)}}
+</style>
+<div class="app" id="app"><main><div class="hero"><p>Chargement de Laverie Colibri…</p></div></main></div>
+<div id="layer"></div>
+<script>
+/* ============================================================
+   LAVERIE COLIBRI — "serveur" simulé (logique métier)
+   Tout ce qui est prix, paiements, codes, récompenses et énergie
+   est calculé ici, jamais dans l'interface.
+   ============================================================ */
+(function (root) {
+  'use strict';
+  const TZ = 'Europe/Paris';
+
+  /* ---------- Heure de Paris (gère l'heure d'été/hiver) ---------- */
+  const fmt = new Intl.DateTimeFormat('en-GB', {
+    timeZone: TZ, year: 'numeric', month: '2-digit', day: '2-digit',
+    hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23'
+  });
+  function parisParts(ms) {
+    const o = {};
+    for (const p of fmt.formatToParts(new Date(ms))) o[p.type] = p.value;
+    return { y: +o.year, mo: +o.month, d: +o.day, h: +o.hour % 24, mi: +o.minute, s: +o.second };
+  }
+  function parisOffsetMin(ms) {
+    const p = parisParts(ms);
+    const asUTC = Date.UTC(p.y, p.mo - 1, p.d, p.h, p.mi, p.s);
+    return Math.round((asUTC - Math.floor(ms / 1000) * 1000) / 60000);
+  }
+  // Heure "murale" de Paris -> instant
+  function parisToUtc(y, mo, d, h, mi) {
+    const guess = Date.UTC(y, mo - 1, d, h, mi || 0);
+    let t = guess - parisOffsetMin(guess) * 60000;
+    const off2 = parisOffsetMin(t);
+    t = guess - off2 * 60000;
+    return t;
+  }
+  function dayKey(y, mo, d) {
+    const dt = new Date(Date.UTC(y, mo - 1, d));
+    return dt.toISOString().slice(0, 10);
+  }
+  function addDays(key, n) {
+    const [y, mo, d] = key.split('-').map(Number);
+    return dayKey(y, mo, d + n);
+  }
+  function parisDayKey(ms) { const p = parisParts(ms); return dayKey(p.y, p.mo, p.d); }
+  function parisMonthKey(ms) { return parisDayKey(ms).slice(0, 7); }
+
+  /* ---------- Accès : libre 7h-22h, code 22h-7h ---------- */
+  function accessWindow(ms) {
+    const p = parisParts(ms);
+    const min = p.h * 60 + p.mi;
+    const night = min >= 22 * 60 || min < 7 * 60;
+    if (!night) {
+      const today = dayKey(p.y, p.mo, p.d);
+      const [y, mo, d] = today.split('-').map(Number);
+      return { mode: 'free', until: parisToUtc(y, mo, d, 22, 0) };
+    }
+    const nightKey = p.h >= 22 ? dayKey(p.y, p.mo, p.d) : addDays(dayKey(p.y, p.mo, p.d), -1);
+    const [y, mo, d] = nightKey.split('-').map(Number);
+    const next = addDays(nightKey, 1).split('-').map(Number);
+    return {
+      mode: 'code', nightKey,
+      start: parisToUtc(y, mo, d, 22, 0),
+      end: parisToUtc(next[0], next[1], next[2], 7, 0)
+    };
+  }
+
+  /* ---------- Aléatoire robuste ---------- */
+  function randInt(max) {
+    const c = (root.crypto || (typeof require !== 'undefined' ? require('crypto').webcrypto : null));
+    const a = new Uint32Array(1);
+    c.getRandomValues(a);
+    return a[0] % max;
+  }
+  function randomCode(len) { let s = ''; for (let i = 0; i < len; i++) s += randInt(10); return s; }
+  function uid(prefix) { return (prefix || 'id') + '_' + Date.now().toString(36) + randInt(1e9).toString(36); }
+
+  /* ---------- Hash de mot de passe (prototype, PAS une vraie sécurité) ---------- */
+  function hashPw(pw, salt) {
+    let h = 2166136261 >>> 0;
+    const s = salt + '|' + pw + '|colibri';
+    for (let r = 0; r < 500; r++) for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i) + r; h = Math.imul(h, 16777619) >>> 0; }
+    return h.toString(16);
+  }
+
+  /* ---------- Référentiel machines ---------- */
+  const MODELS = {
+    'WH6-6': {
+      kind: 'washer', brand: 'Electrolux', name: 'Electrolux WH6-6', capacity: 6,
+      ref: { temp: 60, timeMin: 50, water: 39, kWh: 0.95 },
+      source: 'estimation',
+      note: 'Estimation tirée de la fiche Electrolux Professional WH6-6 (programme 60 °C, lecture partielle). À confirmer avec la fiche officielle.'
+    },
+    'PW6101': {
+      kind: 'washer', brand: 'Miele', name: 'Miele PW 6101', capacity: 10,
+      ref: { temp: 60, timeMin: 55, water: 90, kWh: 1.0 },
+      source: 'estimation',
+      note: 'Pas de fiche de consommation trouvée : estimation à 9 L/kg et 0,1 kWh/kg (ordre de grandeur des laveuses professionnelles). À remplacer par la fiche Miele.'
+    },
+    'W4130H': {
+      kind: 'washer', brand: 'Electrolux', name: 'Electrolux W4130H', capacity: 14,
+      ref: { temp: 60, timeMin: 47, water: 108, kWh: 0.85 },
+      source: 'constructeur',
+      note: 'Fiche Electrolux Professional, programme « Normal 60 °C » : 47 min, 86 + 22 L, 0,3 + 0,55 kWh (avec raccordement eau chaude).'
+    },
+    'TD6-11HP': {
+      kind: 'dryer', brand: 'Electrolux', name: 'Electrolux TD6-11HP', capacity: 11, capLabel: '9–11 kg',
+      spec: { nominal: 11.1, f22: 9.1, drum: 200, refMin: 38, refKWh: 2.0 },
+      source: 'constructeur', note: 'Référence constructeur : 2 kWh en 38 min (pompe à chaleur).'
+    },
+    'TD6-14HP': {
+      kind: 'dryer', brand: 'Electrolux', name: 'Electrolux TD6-14 HP', capacity: 14, capLabel: '14 kg',
+      spec: { nominal: 14.2, f22: 11.6, drum: 255, refMin: 35.2, refKWh: 2.05 },
+      source: 'constructeur', note: 'Référence constructeur : 2,05 kWh en 35,2 min (pompe à chaleur).'
+    }
+  };
+  // Facteurs par température (estimations configurables par les gérants)
+  const DEFAULT_TEMP = {
+    30: { energy: 0.45, water: 1, time: -8 },
+    40: { energy: 0.6, water: 1, time: -5 },
+    60: { energy: 1, water: 1, time: 0 },
+    90: { energy: 1.7, water: 1, time: 15 }
+  };
+  // Lavage domestique de référence (fiche Electrolux EWT1266AAW, 6 kg)
+  const DOMESTIC = {
+    model: 'Electrolux EWT1266AAW (lave-linge domestique 6 kg)',
+    40: { kWh: 0.65, water: 54, timeMin: 150 },
+    60: { kWh: 1.10, water: 56, timeMin: 180 },
+    capacity: 6
+  };
+
+  function defaultMachines() {
+    const m = [];
+    for (let i = 1; i <= 6; i++) m.push({ id: 'L' + i, model: 'WH6-6', kind: 'washer', capacity: 6, hs: false });
+    m.push({ id: 'L7', model: 'PW6101', kind: 'washer', capacity: 10, hs: false });
+    m.push({ id: 'L8', model: 'PW6101', kind: 'washer', capacity: 10, hs: false });
+    m.push({ id: 'L9', model: 'W4130H', kind: 'washer', capacity: 14, hs: false });
+    for (let i = 1; i <= 4; i++) m.push({ id: 'S' + i, model: 'TD6-11HP', kind: 'dryer', capacity: 11, hs: false });
+    m.push({ id: 'S5', model: 'TD6-14HP', kind: 'dryer', capacity: 14, hs: false });
+    m.push({ id: 'S6', model: 'TD6-14HP', kind: 'dryer', capacity: 14, hs: false });
+    return m;
+  }
+
+  function defaultSettings() {
+    return {
+      name: 'Laverie Colibri',
+      address: { line1: '46 Rue Gabriel Péri', zip: '38400', city: "Saint-Martin-d'Hères", country: 'France' },
+      mapsUrl: 'https://www.google.com/maps/search/?api=1&query=46+Rue+Gabriel+P%C3%A9ri%2C+38400+Saint-Martin-d%27H%C3%A8res%2C+France',
+      pricing: { wash: { 6: 4.0, 10: 6.5, 14: 8.0 }, dry: { 11: 1.5, 14: 2.5 }, locker: 1.5, vat: 20 },
+      breakEvenHT: 9660,
+      energyCost: { elecPerKWh: 0.22, waterPerM3: 4.5, source: 'estimation' },
+      tempFactors: JSON.parse(JSON.stringify(DEFAULT_TEMP)),
+      rewards: { rechargeStep: 100, dryValue: 3 },
+      promos: [],
+      demoSpeed: 60,
+      lockers: 16
+    };
+  }
+
+  /* ---------- État ---------- */
+  function emptyState() {
+    return {
+      v: 1, settings: defaultSettings(), machines: defaultMachines(),
+      users: [], cycles: [], walletTx: [], payments: [], checkouts: [], webhookEvents: [],
+      rewards: [], referrals: [], reviews: [], notifications: [], accessCodes: {}, accessLogs: [],
+      audit: [], clockOffset: 0, session: null, lang: 'fr', theme: 'auto'
+    };
+  }
+  const round2 = (x) => Math.round(x * 100) / 100;
+
+  function findUser(st, id) { return st.users.find((u) => u.id === id); }
+  function userByEmail(st, email) { return st.users.find((u) => u.email === String(email).trim().toLowerCase()); }
+  function balance(st, userId) {
+    return round2(st.walletTx.filter((t) => t.userId === userId).reduce((s, t) => s + t.amount, 0));
+  }
+  function notify(st, userId, type, data, now) {
+    st.notifications.unshift({ id: uid('n'), userId, type, data: data || {}, at: now, read: false });
+  }
+  function audit(st, who, what, now) { st.audit.unshift({ at: now, who, what }); }
+
+  /* ---------- Comptes ---------- */
+  function referralCodeFor(st) {
+    let c;
+    do { c = 'COLIBRI-' + randomCode(4); } while (st.users.some((u) => u.refCode === c));
+    return c;
+  }
+  function signup(st, { email, password, name, refCode }, now) {
+    email = String(email || '').trim().toLowerCase();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return { error: 'email_invalid' };
+    if (!password || password.length < 8) return { error: 'password_short' };
+    if (userByEmail(st, email)) return { error: 'email_taken' };
+    let sponsor = null;
+    if (refCode) {
+      sponsor = st.users.find((u) => u.refCode === String(refCode).trim().toUpperCase());
+      if (!sponsor) return { error: 'ref_unknown' };
+      if (sponsor.email === email) return { error: 'ref_self' };
+      const monthCount = st.referrals.filter((r) => r.sponsorId === sponsor.id && parisMonthKey(r.at) === parisMonthKey(now)).length;
+      if (monthCount >= 10) return { error: 'ref_limit' };
+    }
+    const salt = randomCode(8);
+    const u = {
+      id: uid('u'), email, name: (name || email.split('@')[0]).slice(0, 40), salt, pw: hashPw(password, salt),
+      role: 'client', verified: false, verifyCode: randomCode(6), createdAt: now,
+      refCode: referralCodeFor(st), firstWashUsed: false, rechargedTotal: 0, rechargeRewards: 0
+    };
+    st.users.push(u);
+    notify(st, u.id, 'welcome', {}, now);
+    st.rewards.push({ id: uid('r'), userId: u.id, type: 'firstWash', status: 'available', at: now, value: null, reason: 'signup' });
+    if (sponsor) {
+      st.referrals.push({ id: uid('ref'), sponsorId: sponsor.id, newUserId: u.id, at: now, status: 'validated' });
+      st.rewards.push({ id: uid('r'), userId: sponsor.id, type: 'dryFree', status: 'available', at: now, value: st.settings.rewards.dryValue, reason: 'referral_sponsor' });
+      st.rewards.push({ id: uid('r'), userId: u.id, type: 'dryFree', status: 'available', at: now, value: st.settings.rewards.dryValue, reason: 'referral_new' });
+      notify(st, sponsor.id, 'referral', { who: u.name }, now);
+      notify(st, u.id, 'referral_new', {}, now);
+    }
+    return { user: u };
+  }
+  function verifyEmail(st, userId, code) {
+    const u = findUser(st, userId);
+    if (!u) return { error: 'unknown' };
+    if (String(code).trim() !== u.verifyCode) return { error: 'code_wrong' };
+    u.verified = true; return { ok: true };
+  }
+  function login(st, email, password) {
+    const u = userByEmail(st, email);
+    if (!u || u.pw !== hashPw(password, u.salt)) return { error: 'login_failed' };
+    return { user: u };
+  }
+  function requestReset(st, email) {
+    const u = userByEmail(st, email);
+    if (!u) return { ok: true }; // ne révèle pas si le compte existe
+    u.resetCode = randomCode(6);
+    return { ok: true, simulatedCode: u.resetCode };
+  }
+  function resetPassword(st, email, code, newPw) {
+    const u = userByEmail(st, email);
+    if (!u || !u.resetCode || u.resetCode !== String(code).trim()) return { error: 'code_wrong' };
+    if (!newPw || newPw.length < 8) return { error: 'password_short' };
+    u.salt = randomCode(8); u.pw = hashPw(newPw, u.salt); delete u.resetCode;
+    return { ok: true };
+  }
+  function isAdmin(st, userId) { const u = findUser(st, userId); return !!u && u.role === 'admin'; }
+
+  /* ---------- Machines & statuts ---------- */
+  function machineStatus(st, m, now) {
+    if (m.hs) return { status: 'hs' };
+    const running = st.cycles.find((c) => c.machineId === m.id && c.status !== 'refunded' && c.status !== 'cancelled' && c.startAt <= now && c.endAt > now);
+    if (running) return { status: 'busy', endAt: running.endAt, cycle: running };
+    const waitMs = 10 * 60000 / Math.max(1, st.settings.demoSpeed);
+    const just = st.cycles.find((c) => c.machineId === m.id && c.status !== 'refunded' && c.status !== 'cancelled' && c.endAt <= now && c.endAt + waitMs > now && !c.collected);
+    if (just) return { status: 'waiting', endAt: just.endAt + waitMs, cycle: just };
+    return { status: 'free' };
+  }
+
+  /* ---------- Prix (centralisés) ---------- */
+  function washPrice(st, capacity) { const p = st.settings.pricing.wash[capacity]; if (p == null) throw new Error('capacity'); return p; }
+  function dryPrice(st, capacity, minutes) {
+    if (![15, 30, 45, 60].includes(+minutes)) throw new Error('duration');
+    return round2(st.settings.pricing.dry[capacity] * minutes / 15);
+  }
+  function htFromTtc(st, ttc) { return round2(ttc / (1 + st.settings.pricing.vat / 100)); }
+
+  /* ---------- Énergie ---------- */
+  function washEnergy(st, modelId, temp) {
+    const M = MODELS[modelId]; const f = st.settings.tempFactors[temp];
+    const kWh = round2(M.ref.kWh * f.energy);
+    const water = Math.round(M.ref.water * f.water);
+    const timeMin = Math.max(20, M.ref.timeMin + f.time);
+    const src = (temp === M.ref.temp && M.source === 'constructeur') ? 'constructeur' : 'estimation';
+    return { kWh, water, timeMin, source: src };
+  }
+  function dryEnergy(modelId, minutes) {
+    const s = MODELS[modelId].spec;
+    const prorata = s.refKWh * minutes / s.refMin;
+    // Fourchette volontaire : une pompe à chaleur ne consomme pas de façon linéaire.
+    const low = round2(prorata * 0.7), high = round2(prorata);
+    return { low, high, mid: round2((low + high) / 2), source: 'estimation', ref: { kWh: s.refKWh, min: s.refMin } };
+  }
+  function energyCost(st, kWh, water) {
+    const e = st.settings.energyCost;
+    return round2(kWh * e.elecPerKWh + (water || 0) / 1000 * e.waterPerM3);
+  }
+  function domesticCompare(capacity, temp, proEnergy) {
+    const ref = DOMESTIC[temp];
+    if (!ref) return null;
+    const loads = capacity / DOMESTIC.capacity;
+    const dom = { kWh: round2(ref.kWh * loads), water: Math.round(ref.water * loads) };
+    const dW = proEnergy.water - dom.water, dE = round2(proEnergy.kWh - dom.kWh);
+    return {
+      domestic: dom, loads: round2(loads), dWater: dW, dKWh: dE,
+      pWater: Math.round(dW / dom.water * 100), pKWh: Math.round(dE / dom.kWh * 100), model: DOMESTIC.model
+    };
+  }
+
+  /* ---------- Paiement / portefeuille ---------- */
+  function chargeCard(st, userId, amount, token, label, now) {
+    const ok = token === 'tok_visa';
+    const p = { id: uid('pay'), userId, amount, method: 'card', label, status: ok ? 'succeeded' : 'failed', at: now, test: true };
+    st.payments.push(p);
+    if (!ok) notify(st, userId, 'pay_failed', { amount }, now);
+    return p;
+  }
+  function createCheckout(st, userId, amount, now) {
+    if (![10, 20, 50, 100].includes(+amount)) return { error: 'amount' };
+    const s = { id: uid('cs_test'), userId, amount: +amount, status: 'open', at: now };
+    st.checkouts.push(s); return { session: s };
+  }
+  // Simule le passage par Stripe Checkout (mode test) puis l'envoi du webhook.
+  function stripeConfirmTest(st, sessionId, cardNumber, now) {
+    const s = st.checkouts.find((c) => c.id === sessionId);
+    if (!s || s.status !== 'open') return { error: 'session' };
+    const num = String(cardNumber || '').replace(/\s/g, '');
+    const ok = num === '4242424242424242';
+    const ev = { id: uid('evt'), type: ok ? 'checkout.session.completed' : 'checkout.session.async_payment_failed', data: { sessionId } };
+    return stripeWebhook(st, ev, now);
+  }
+  // Seul le webhook (côté serveur) crédite le portefeuille. Idempotent.
+  function stripeWebhook(st, ev, now) {
+    if (st.webhookEvents.some((e) => e.id === ev.id)) return { duplicate: true };
+    st.webhookEvents.push({ id: ev.id, type: ev.type, at: now });
+    const s = st.checkouts.find((c) => c.id === ev.data.sessionId);
+    if (!s || s.status !== 'open') return { error: 'session' };
+    if (ev.type === 'checkout.session.completed') {
+      s.status = 'paid';
+      st.payments.push({ id: uid('pay'), userId: s.userId, amount: s.amount, method: 'card', label: 'recharge', status: 'succeeded', at: now, test: true, sessionId: s.id });
+      st.walletTx.push({ id: uid('tx'), userId: s.userId, amount: s.amount, type: 'recharge', at: now, ref: s.id });
+      const u = findUser(st, s.userId);
+      u.rechargedTotal = round2((u.rechargedTotal || 0) + s.amount);
+      notify(st, u.id, 'recharge_ok', { amount: s.amount }, now);
+      const granted = grantRechargeRewards(st, u, now);
+      return { ok: true, granted };
+    }
+    s.status = 'failed';
+    st.payments.push({ id: uid('pay'), userId: s.userId, amount: s.amount, method: 'card', label: 'recharge', status: 'failed', at: now, test: true, sessionId: s.id });
+    notify(st, s.userId, 'pay_failed', { amount: s.amount }, now);
+    return { failed: true };
+  }
+  function grantRechargeRewards(st, u, now) {
+    const step = st.settings.rewards.rechargeStep;
+    const due = Math.floor((u.rechargedTotal || 0) / step);
+    let n = 0;
+    while ((u.rechargeRewards || 0) < due) {
+      u.rechargeRewards = (u.rechargeRewards || 0) + 1;
+      st.rewards.push({ id: uid('r'), userId: u.id, type: 'dryFree', status: 'available', at: now, value: st.settings.rewards.dryValue, reason: 'loyalty', step: u.rechargeRewards });
+      notify(st, u.id, 'reward', { value: st.settings.rewards.dryValue }, now);
+      n++;
+    }
+    return n;
+  }
+  function availableRewards(st, userId, type) {
+    return st.rewards.filter((r) => r.userId === userId && r.status === 'available' && (!type || r.type === type));
+  }
+
+  /* ---------- Promotions ---------- */
+  function activePromo(st, target) {
+    return (st.settings.promos || []).find((p) => p.active && (p.target === 'all' || p.target === target)) || null;
+  }
+  function adminAddPromo(st, adminId, { label, percent, target }, now) {
+    if (!isAdmin(st, adminId)) return { error: 'forbidden' };
+    percent = Math.round(+percent);
+    if (!label || !(percent > 0 && percent <= 50) || !['wash', 'dry', 'all'].includes(target)) return { error: 'promo' };
+    const p = { id: uid('promo'), label: String(label).slice(0, 60), percent, target, active: true, at: now };
+    st.settings.promos.push(p);
+    audit(st, adminId, 'Promotion créée : ' + p.label + ' (-' + percent + ' %, ' + target + ')', now);
+    return { promo: p };
+  }
+  function adminTogglePromo(st, adminId, id, now) {
+    if (!isAdmin(st, adminId)) return { error: 'forbidden' };
+    const p = st.settings.promos.find((x) => x.id === id); if (!p) return { error: 'promo' };
+    p.active = !p.active; audit(st, adminId, 'Promotion ' + p.label + (p.active ? ' activée' : ' désactivée'), now);
+    return { ok: true };
+  }
+
+  /* ---------- Lancement d'un cycle ---------- */
+  function quoteWash(st, userId, { machineId, temp, locker, useFirstWash }) {
+    const m = st.machines.find((x) => x.id === machineId && x.kind === 'washer');
+    if (!m) return { error: 'machine' };
+    if (!st.settings.tempFactors[temp]) return { error: 'temp' };
+    const base = washPrice(st, m.capacity);
+    const promo = activePromo(st, 'wash');
+    const price = promo ? round2(base * (1 - promo.percent / 100)) : base;
+    const lockerPrice = locker ? st.settings.pricing.locker : 0;
+    const fw = useFirstWash ? availableRewards(st, userId, 'firstWash')[0] : null;
+    const discount = fw ? price : 0;
+    const total = round2(price + lockerPrice - discount);
+    const en = washEnergy(st, m.model, +temp);
+    return { machine: m, base, promo, price, lockerPrice, discount, total, energy: en, reward: fw || null };
+  }
+  function quoteDry(st, userId, { machineId, minutes, useDryReward }) {
+    const m = st.machines.find((x) => x.id === machineId && x.kind === 'dryer');
+    if (!m) return { error: 'machine' };
+    const base = dryPrice(st, m.capacity, +minutes);
+    const promo = activePromo(st, 'dry');
+    const price = promo ? round2(base * (1 - promo.percent / 100)) : base;
+    const r = useDryReward ? availableRewards(st, userId, 'dryFree')[0] : null;
+    const discount = r ? Math.min(price, r.value) : 0;
+    return { machine: m, base, promo, price, discount, total: round2(price - discount), energy: dryEnergy(m.model, +minutes), reward: r || null };
+  }
+  function startCycle(st, userId, kind, opts, now) {
+    const u = findUser(st, userId);
+    if (!u) return { error: 'auth' };
+    const q = kind === 'wash' ? quoteWash(st, userId, opts) : quoteDry(st, userId, opts);
+    if (q.error) return q;
+    const status = machineStatus(st, q.machine, now);
+    if (status.status !== 'free') return { error: 'machine_unavailable' };
+    // Paiement
+    let method = opts.method;
+    if (q.total === 0) method = 'reward';
+    if (method === 'wallet') {
+      if (balance(st, userId) < q.total) return { error: 'balance' };
+    } else if (method === 'card') {
+      const p = chargeCard(st, userId, q.total, opts.cardToken, kind, now);
+      if (p.status !== 'succeeded') return { error: 'card_declined' };
+    } else if (method !== 'reward') return { error: 'method' };
+    // Re-vérification juste avant affectation (conflit)
+    if (machineStatus(st, q.machine, now).status !== 'free') return { error: 'machine_unavailable' };
+    const speed = Math.max(1, st.settings.demoSpeed);
+    const durationMin = kind === 'wash' ? q.energy.timeMin : +opts.minutes;
+    const c = {
+      id: uid(kind === 'wash' ? 'lav' : 'sec'), type: kind, userId, machineId: q.machine.id, model: q.machine.model,
+      capacity: q.machine.capacity, temp: kind === 'wash' ? +opts.temp : null, minutes: durationMin,
+      startAt: now, endAt: now + durationMin * 60000 / speed, priceTTC: q.price, lockerTTC: q.lockerPrice || 0,
+      discount: q.discount, paidTTC: q.total, method, status: 'running', notified: {},
+      energy: kind === 'wash' ? { water: q.energy.water, kWh: q.energy.kWh, source: q.energy.source }
+        : { kWh: q.energy.mid, low: q.energy.low, high: q.energy.high, source: 'estimation' }
+    };
+    if (kind === 'wash' && opts.locker) {
+      c.locker = { number: 1 + randInt(st.settings.lockers), code: randomCode(4), until: c.endAt + 24 * 3600000 };
+    }
+    if (q.reward) { q.reward.status = 'used'; q.reward.usedAt = now; q.reward.cycleId = c.id; }
+    if (method === 'wallet' && q.total > 0) st.walletTx.push({ id: uid('tx'), userId, amount: -q.total, type: kind, at: now, ref: c.id });
+    st.cycles.push(c);
+    notify(st, userId, kind === 'wash' ? 'wash_start' : 'dry_start', { machine: c.machineId, endAt: c.endAt }, now);
+    return { cycle: c };
+  }
+  // Fin de cycles, notifications et demandes d'avis
+  function tick(st, now) {
+    const events = [];
+    for (const c of st.cycles) {
+      if (c.status === 'running' && c.endAt <= now) {
+        c.status = 'done';
+        if (!c.userId.startsWith('demo')) {
+          notify(st, c.userId, c.type === 'wash' ? 'wash_end' : 'dry_end', { machine: c.machineId }, now);
+          events.push({ type: 'end', cycle: c });
+          if (c.type === 'wash' && !c.reviewId) c.reviewPending = true;
+        }
+      }
+      if (c.status === 'done' && !c.userId.startsWith('demo') && !c.collected && !c.notified.reminder) {
+        const remindAfter = 15 * 60000 / Math.max(1, st.settings.demoSpeed);
+        if (now - c.endAt > remindAfter) { c.notified.reminder = true; notify(st, c.userId, 'reminder', { machine: c.machineId }, now); }
+      }
+    }
+    return events;
+  }
+  function addReview(st, userId, cycleId, stars, comment, now) {
+    const c = st.cycles.find((x) => x.id === cycleId && x.userId === userId);
+    if (!c) return { error: 'cycle' };
+    if (c.reviewId) return { error: 'already' };
+    stars = +stars;
+    if (!(stars >= 1 && stars <= 5)) return { error: 'stars' };
+    const r = { id: uid('rev'), userId, cycleId, machineId: c.machineId, type: c.type, at: now, stars, comment: String(comment || '').slice(0, 500) };
+    st.reviews.push(r); c.reviewId = r.id; c.reviewPending = false;
+    return { review: r };
+  }
+  function refundCycle(st, adminId, cycleId, now) {
+    if (!isAdmin(st, adminId)) return { error: 'forbidden' };
+    const c = st.cycles.find((x) => x.id === cycleId);
+    if (!c || c.status === 'refunded') return { error: 'cycle' };
+    c.status = 'refunded';
+    if (c.paidTTC > 0) st.walletTx.push({ id: uid('tx'), userId: c.userId, amount: c.paidTTC, type: 'refund', at: now, ref: c.id });
+    notify(st, c.userId, 'refund', { amount: c.paidTTC }, now);
+    audit(st, adminId, 'Remboursement ' + c.id + ' (' + c.paidTTC + ' €)', now);
+    return { ok: true };
+  }
+
+  /* ---------- Codes nocturnes ---------- */
+  function ensureCode(st, win, now) {
+    let rec = st.accessCodes[win.nightKey];
+    if (!rec) rec = st.accessCodes[win.nightKey] = { nightKey: win.nightKey, start: win.start, end: win.end, codes: [] };
+    let active = rec.codes.find((c) => !c.revoked);
+    if (!active) {
+      let code; const used = new Set(Object.values(st.accessCodes).flatMap((r) => r.codes.map((c) => c.code)));
+      do { code = randomCode(6); } while (used.has(code));
+      active = { code, createdAt: now, revoked: false, by: 'auto' };
+      rec.codes.push(active);
+    }
+    return { rec, active };
+  }
+  function getAccess(st, userId, now) {
+    const win = accessWindow(now);
+    if (win.mode === 'free') return { mode: 'free', until: win.until };
+    if (!userId || !findUser(st, userId)) return { mode: 'code', locked: true, start: win.start, end: win.end };
+    const { active } = ensureCode(st, win, now);
+    return { mode: 'code', code: active.code, start: win.start, end: win.end };
+  }
+  function validateCode(st, code, now) {
+    const win = accessWindow(now);
+    if (win.mode === 'free') return { ok: true, reason: 'free' };
+    const rec = st.accessCodes[win.nightKey];
+    const active = rec && rec.codes.find((c) => !c.revoked);
+    const ok = !!active && String(code) === active.code && now >= win.start && now < win.end;
+    st.accessLogs.unshift({ at: now, ok, nightKey: win.nightKey });
+    return { ok, reason: ok ? 'valid' : 'invalid' };
+  }
+  function adminRegenerate(st, adminId, now) {
+    if (!isAdmin(st, adminId)) return { error: 'forbidden' };
+    const win = accessWindow(now);
+    if (win.mode === 'free') {
+      // prépare la prochaine nuit
+      const p = parisParts(now); const key = dayKey(p.y, p.mo, p.d);
+      const [y, mo, d] = key.split('-').map(Number); const n = addDays(key, 1).split('-').map(Number);
+      const w = { nightKey: key, start: parisToUtc(y, mo, d, 22, 0), end: parisToUtc(n[0], n[1], n[2], 7, 0) };
+      const rec = st.accessCodes[key];
+      if (rec) rec.codes.forEach((c) => { if (!c.revoked) { c.revoked = true; c.revokedAt = now; } });
+      const r = ensureCode(st, w, now); r.active.by = 'gérant';
+      audit(st, adminId, 'Nouveau code généré pour la nuit du ' + key, now);
+      return { ok: true, nightKey: key };
+    }
+    const rec = st.accessCodes[win.nightKey];
+    if (rec) rec.codes.forEach((c) => { if (!c.revoked) { c.revoked = true; c.revokedAt = now; } });
+    const r = ensureCode(st, win, now); r.active.by = 'gérant';
+    audit(st, adminId, 'Code nocturne régénéré (nuit du ' + win.nightKey + ')', now);
+    return { ok: true, nightKey: win.nightKey };
+  }
+  function adminRevoke(st, adminId, now) {
+    if (!isAdmin(st, adminId)) return { error: 'forbidden' };
+    const win = accessWindow(now);
+    if (win.mode === 'free') return { error: 'no_active' };
+    const rec = st.accessCodes[win.nightKey];
+    if (rec) rec.codes.forEach((c) => { if (!c.revoked) { c.revoked = true; c.revokedAt = now; } });
+    audit(st, adminId, 'Code nocturne révoqué (nuit du ' + win.nightKey + ')', now);
+    return { ok: true };
+  }
+
+  /* ---------- Indicateurs gérants ---------- */
+  function monthStats(st, now) {
+    const mk = parisMonthKey(now);
+    const inMonth = (t) => parisMonthKey(t) === mk;
+    const cyc = st.cycles.filter((c) => inMonth(c.startAt) && c.status !== 'refunded' && c.status !== 'cancelled');
+    const salesTTC = round2(cyc.reduce((s, c) => s + c.paidTTC, 0));
+    const caHT = htFromTtc(st, salesTTC);
+    const washes = cyc.filter((c) => c.type === 'wash').length;
+    const dries = cyc.filter((c) => c.type === 'dry').length;
+    const users = new Set(cyc.map((c) => c.userId));
+    const newUsers = st.users.filter((u) => inMonth(u.createdAt)).length;
+    const recharges = st.walletTx.filter((t) => t.type === 'recharge' && inMonth(t.at));
+    const pays = st.payments.filter((p) => inMonth(p.at));
+    const failed = pays.filter((p) => p.status === 'failed').length;
+    // panier moyen : CA TTC par client et par visite (≈ par lavage)
+    const basket = washes ? round2(salesTTC / washes) : 0;
+    const coverage = Math.round(caHT / st.settings.breakEvenHT * 1000) / 10;
+    return {
+      month: mk, salesTTC, caHT, washes, dries, activeUsers: users.size, newUsers,
+      rechargeCount: recharges.length, rechargeTotal: round2(recharges.reduce((s, t) => s + t.amount, 0)),
+      payCount: pays.length, payFailed: failed, failRate: pays.length ? Math.round(failed / pays.length * 1000) / 10 : 0,
+      basket, coverage, remainingHT: Math.max(0, round2(st.settings.breakEvenHT - caHT))
+    };
+  }
+  function energyTotals(st, filter) {
+    const cyc = st.cycles.filter((c) => c.status !== 'refunded' && c.status !== 'cancelled' && (!filter || filter(c)));
+    let water = 0, kWhW = 0, kWhD = 0;
+    const byMachine = {};
+    for (const c of cyc) {
+      const m = byMachine[c.machineId] || (byMachine[c.machineId] = { water: 0, kWh: 0, cycles: 0 });
+      m.cycles++; m.kWh += c.energy.kWh; m.water += c.energy.water || 0;
+      if (c.type === 'wash') { water += c.energy.water; kWhW += c.energy.kWh; } else kWhD += c.energy.kWh;
+    }
+    for (const k in byMachine) { byMachine[k].kWh = round2(byMachine[k].kWh); byMachine[k].cost = energyCost(st, byMachine[k].kWh, byMachine[k].water); }
+    const total = round2(kWhW + kWhD);
+    return {
+      cycles: cyc.length, water: Math.round(water), kWhWash: round2(kWhW), kWhDry: round2(kWhD), kWh: total,
+      cost: energyCost(st, total, water), avgKWh: cyc.length ? round2(total / cyc.length) : 0, byMachine
+    };
+  }
+
+  /* ---------- Paramètres (historisés) ---------- */
+  function adminUpdate(st, adminId, path, value, now) {
+    if (!isAdmin(st, adminId)) return { error: 'forbidden' };
+    const keys = path.split('.'); let o = st.settings;
+    for (let i = 0; i < keys.length - 1; i++) o = o[keys[i]];
+    const old = o[keys[keys.length - 1]];
+    o[keys[keys.length - 1]] = value;
+    audit(st, adminId, 'Paramètre ' + path + ' : ' + JSON.stringify(old) + ' → ' + JSON.stringify(value), now);
+    return { ok: true };
+  }
+  function adminSetMachine(st, adminId, machineId, hs, now) {
+    if (!isAdmin(st, adminId)) return { error: 'forbidden' };
+    const m = st.machines.find((x) => x.id === machineId); if (!m) return { error: 'machine' };
+    m.hs = !!hs; audit(st, adminId, 'Machine ' + machineId + (hs ? ' signalée hors service' : ' remise en service'), now);
+    return { ok: true };
+  }
+
+  /* ---------- Données de démonstration ---------- */
+  function seed(now) {
+    const st = emptyState();
+    let s = 42; const rnd = () => (s = (s * 1664525 + 1013904223) >>> 0) / 4294967296;
+    const admin = signup(st, { email: 'gerant@laveriecolibri.fr', password: 'colibri2027', name: 'Gérant Colibri' }, now - 60 * 86400000).user;
+    admin.role = 'admin'; admin.verified = true;
+    const demoUsers = [];
+    const firstNames = ['Léa', 'Hugo', 'Inès', 'Lucas', 'Chloé', 'Nathan', 'Manon', 'Yanis', 'Camille', 'Adam', 'Sarah', 'Louis', 'Jade', 'Mehdi', 'Emma', 'Théo', 'Lina', 'Noah', 'Zoé', 'Rayan', 'Clara', 'Tom', 'Anaïs', 'Sacha', 'Eva', 'Malo', 'Nina', 'Paul', 'Lou', 'Axel'];
+    firstNames.forEach((n, i) => {
+      const u = { id: 'demo_' + i, email: n.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '') + i + '@etu.univ-grenoble-alpes.fr', name: n, role: 'client', verified: true, createdAt: now - (5 + Math.floor(rnd() * 70)) * 86400000, refCode: 'COLIBRI-' + (1000 + i), firstWashUsed: true, rechargedTotal: 0, rechargeRewards: 0, salt: 'x', pw: 'x' };
+      st.users.push(u); demoUsers.push(u);
+    });
+    const washers = st.machines.filter((m) => m.kind === 'washer');
+    const dryers = st.machines.filter((m) => m.kind === 'dryer');
+    const temps = [30, 40, 40, 40, 60, 60, 90];
+    // 45 jours d'historique
+    for (let day = 45; day >= 0; day--) {
+      const n = 22 + Math.floor(rnd() * 22);
+      for (let k = 0; k < n; k++) {
+        const u = demoUsers[Math.floor(rnd() * demoUsers.length)];
+        const hour = rnd() < 0.7 ? 17 + rnd() * 7 : 7 + rnd() * 10;
+        const start = now - day * 86400000 - (24 - hour) * 3600000;
+        if (start > now - 3 * 3600000) continue;
+        const wm = washers[Math.floor(rnd() * washers.length)];
+        const temp = temps[Math.floor(rnd() * temps.length)];
+        const en = washEnergy(st, wm.model, temp);
+        const price = st.settings.pricing.wash[wm.capacity];
+        const locker = rnd() < 0.2 ? st.settings.pricing.locker : 0;
+        const method = rnd() < 0.55 ? 'wallet' : 'card';
+        st.cycles.push({ id: 'dl' + day + '_' + k, type: 'wash', userId: u.id, machineId: wm.id, model: wm.model, capacity: wm.capacity, temp, minutes: en.timeMin, startAt: start, endAt: start + en.timeMin * 60000, priceTTC: price, lockerTTC: locker, discount: 0, paidTTC: round2(price + locker), method, status: 'done', collected: true, notified: {}, energy: { water: en.water, kWh: en.kWh, source: en.source } });
+        if (method === 'card') st.payments.push({ id: 'dp' + day + '_' + k, userId: u.id, amount: price + locker, method: 'card', label: 'wash', status: 'succeeded', at: start, test: true });
+        if (rnd() < 0.03) st.payments.push({ id: 'dpf' + day + '_' + k, userId: u.id, amount: price, method: 'card', label: 'wash', status: 'failed', at: start - 60000, test: true });
+        if (rnd() < 0.65) {
+          const dm = dryers[Math.floor(rnd() * dryers.length)];
+          const minutes = [15, 30, 30, 45, 45, 60][Math.floor(rnd() * 6)];
+          const ds = start + (en.timeMin + 3) * 60000;
+          const de = dryEnergy(dm.model, minutes);
+          const dp = dryPrice(st, dm.capacity, minutes);
+          st.cycles.push({ id: 'dd' + day + '_' + k, type: 'dry', userId: u.id, machineId: dm.id, model: dm.model, capacity: dm.capacity, temp: null, minutes, startAt: ds, endAt: ds + minutes * 60000, priceTTC: dp, lockerTTC: 0, discount: 0, paidTTC: dp, method, status: 'done', collected: true, notified: {}, energy: { kWh: de.mid, low: de.low, high: de.high, source: 'estimation' } });
+        }
+        if (rnd() < 0.18) {
+          const stars = [5, 5, 5, 4, 4, 4, 3, 2, 1][Math.floor(rnd() * 9)];
+          const comments = ['Machines propres, rien à redire.', 'Paiement par appli très pratique.', 'Séchage un peu long en 30 min.', 'Super de pouvoir venir après 22h.', 'Une machine faisait un bruit bizarre.', '', '', 'Casier pratique pour récupérer le linge le lendemain.', 'Lessive incluse, top !'];
+          const cid = 'dl' + day + '_' + k;
+          st.reviews.push({ id: 'rv' + cid, userId: u.id, cycleId: cid, machineId: wm.id, type: 'wash', at: start + en.timeMin * 60000, stars, comment: comments[Math.floor(rnd() * comments.length)] });
+          st.cycles[st.cycles.length - (st.cycles[st.cycles.length - 1].type === 'dry' ? 2 : 1)].reviewId = 'rv' + cid;
+        }
+      }
+    }
+    // Recharges de démonstration
+    demoUsers.forEach((u, i) => {
+      const nR = 1 + Math.floor(rnd() * 4);
+      for (let r = 0; r < nR; r++) {
+        const amt = [10, 20, 20, 50, 100][Math.floor(rnd() * 5)];
+        const at = now - Math.floor(rnd() * 40) * 86400000 - 3600000;
+        st.walletTx.push({ id: 'dr' + i + '_' + r, userId: u.id, amount: amt, type: 'recharge', at, ref: 'seed' });
+        u.rechargedTotal += amt;
+      }
+      const due = Math.floor(u.rechargedTotal / 100);
+      for (let k = 0; k < due; k++) st.rewards.push({ id: 'drw' + i + '_' + k, userId: u.id, type: 'dryFree', status: 'used', at: now - 5 * 86400000, value: 3, reason: 'loyalty', step: k + 1 });
+      u.rechargeRewards = due;
+    });
+    // Quelques machines occupées maintenant
+    const busy = [['L2', 30], ['L5', 12], ['L8', 40], ['S1', 20], ['S5', 8]];
+    busy.forEach(([id, left], i) => {
+      const m = st.machines.find((x) => x.id === id);
+      const total = m.kind === 'washer' ? 50 : 45;
+      const startAt = now - (total - left) * 60000;
+      st.cycles.push({ id: 'live' + i, type: m.kind === 'washer' ? 'wash' : 'dry', userId: 'demo_' + i, machineId: id, model: m.model, capacity: m.capacity, temp: m.kind === 'washer' ? 40 : null, minutes: total, startAt, endAt: now + left * 60000, priceTTC: 0, lockerTTC: 0, discount: 0, paidTTC: m.kind === 'washer' ? st.settings.pricing.wash[m.capacity] : dryPrice(st, m.capacity, 45), method: 'wallet', status: 'running', notified: {}, live: true, energy: m.kind === 'washer' ? washEnergy(st, m.model, 40) : { kWh: dryEnergy(m.model, 45).mid, source: 'estimation' } });
+    });
+    st.machines.find((m) => m.id === 'L6').hs = true;
+    st.audit.push({ at: now - 86400000, who: admin.id, what: 'Machine L6 signalée hors service (fuite au niveau du hublot)' });
+    // Compte client de démonstration
+    const demo = signup(st, { email: 'etudiant@demo.fr', password: 'demo1234', name: 'Victor' }, now - 3 * 86400000).user;
+    demo.verified = true;
+    st.walletTx.push({ id: 'seedtx', userId: demo.id, amount: 20, type: 'recharge', at: now - 3 * 86400000 + 60000, ref: 'seed' });
+    demo.rechargedTotal = 20;
+    return st;
+  }
+
+  const api = {
+    TZ, MODELS, DOMESTIC, DEFAULT_TEMP, parisParts, parisOffsetMin, parisToUtc, parisDayKey, parisMonthKey, accessWindow,
+    emptyState, seed, signup, verifyEmail, login, requestReset, resetPassword, isAdmin, findUser, balance,
+    machineStatus, washPrice, dryPrice, htFromTtc, washEnergy, dryEnergy, energyCost, domesticCompare,
+    createCheckout, stripeConfirmTest, stripeWebhook, grantRechargeRewards, availableRewards,
+    quoteWash, quoteDry, startCycle, tick, addReview, refundCycle,
+    getAccess, validateCode, adminRegenerate, adminRevoke, monthStats, energyTotals, adminUpdate, adminSetMachine, activePromo, adminAddPromo, adminTogglePromo, round2, uid
+  };
+  if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.Core = api;
+})(typeof window !== 'undefined' ? window : globalThis);
+
+</script>
+<script>
+const I18N = {
+fr: {
+  tagline: 'Laverie automatique écologique', open247: 'Ouvert 24h/24 – 7j/7',
+  nav_home: 'Accueil', nav_machines: 'Machines', nav_wash: 'Laver', nav_activity: 'Activité', nav_profile: 'Profil',
+  proto: 'Prototype de démonstration : paiements Stripe en mode test simulé, machines et digicode non connectés.',
+  hello: 'Bonjour {name}', hello_sub: 'Votre linge, à votre rythme.',
+  free_until: "Accès libre jusqu'à 22h00. Aucun code nécessaire.", secure_now: 'Accès sécurisé : votre code est nécessaire pour entrer.',
+  see_code: 'Voir mon code', access: 'Accéder à la laverie', balance: 'Solde disponible', recharge: 'Recharger',
+  machines_free: 'Machines libres', washers: 'Lave-linge', dryers: 'Sèche-linge', start_cycle: 'Lancer un cycle',
+  running: 'En cours', ends_in: 'Fin dans', ends_at: 'Fin prévue à {t}', done: 'Terminé',
+  review_pending: 'Un avis vous attend : comment s\'est passé votre lavage ?', give_review: 'Donner mon avis',
+  shortcuts: 'Bien utiliser la laverie', advice_wash: 'Conseils de lavage', advice_dry: 'Bien sécher son linge', impact: 'Mon impact environnemental', info: 'Informations pratiques',
+  impact_month: 'Votre impact ce mois-ci', water: 'Eau', elec: 'Électricité', cycles: 'cycles', see_detail: 'Voir le détail',
+  all: 'Tous', filter_cap: 'Capacité', status_free: 'Libre', status_busy: 'Occupée', status_waiting: 'En attente', status_hs: 'Hors service',
+  available_at: 'Disponible vers {t}', available_now: 'Disponible maintenant', sim_status: 'Statuts simulés : les machines ne sont pas encore connectées à l\'application.',
+  choose_this: 'Choisir cette machine', wash: 'Lavage', dry: 'Séchage', capacity: 'Capacité', temperature: 'Température', duration: 'Durée',
+  free_n: '{n} libre(s)', none_free: 'Aucune libre', machine_assigned: 'Machine attribuée', detergent: 'Lessive liquide Classic Ecocert incluse, dosée automatiquement.',
+  locker: 'Casier connecté', locker_sub: 'Linge gardé jusqu\'à 24 h, ouverture par code ou depuis l\'appli', first_wash: 'Utiliser mon premier lavage offert',
+  dry_reward: 'Utiliser un séchage offert ({v})', payment: 'Paiement', wallet: 'Portefeuille', card: 'Carte bancaire',
+  summary: 'Récapitulatif', price: 'Prix', discount: 'Réduction', total: 'Total', pay_start: 'Payer et lancer', start_free: 'Lancer gratuitement',
+  energy_est: 'Estimation énergétique', advice: 'Conseil', label_note: 'L\'étiquette d\'entretien prévaut toujours.',
+  temp_30: 'Vêtements peu sales, couleurs et textiles délicats compatibles.', temp_40: 'Vêtements du quotidien, coton et synthétiques compatibles.',
+  temp_60: 'Serviettes, linge de lit et textiles résistants compatibles.', temp_90: 'Textiles blancs et résistants dont l\'étiquette autorise cette température.',
+  open_assistant: 'Aidez-moi à choisir une durée', promo: 'Promotion',
+  err_balance: 'Solde insuffisant : rechargez votre portefeuille ou payez par carte.', err_machine_unavailable: 'Cette machine vient d\'être prise. Une autre machine va vous être proposée.',
+  err_card_declined: 'Paiement refusé par la banque (carte de test refusée).', err_machine: 'Machine introuvable.',
+  started: 'C\'est parti ! {m} démarre. Fin prévue à {t}.', locker_code: 'Casier n° {n} – code {c}',
+  stripe_title: 'Paiement sécurisé – Stripe (mode test)', stripe_hint: 'Carte acceptée : 4242 4242 4242 4242. Carte refusée : 4000 0000 0000 0002. Aucun débit réel.',
+  card_number: 'Numéro de carte (test)', pay: 'Payer {a}', cancel: 'Annuler', close: 'Fermer',
+  webhook_wait: 'Paiement confirmé par Stripe, crédit validé par le serveur (webhook).',
+  tab_run: 'En cours', tab_hist: 'Historique', tab_reviews: 'Avis à donner', no_run: 'Aucun cycle en cours.', no_hist: 'Aucune opération pour le moment.',
+  f_wash: 'Lavages', f_dry: 'Séchages', f_recharge: 'Rechargements', f_reward: 'Récompenses', f_refund: 'Remboursements', f_locker: 'Casiers',
+  status_running: 'En cours', status_done: 'Terminé', status_refunded: 'Remboursé', method_wallet: 'Portefeuille', method_card: 'Carte', method_reward: 'Offert',
+  collected: 'J\'ai récupéré mon linge', cycle_detail: 'Détail du cycle', full_cycle: 'Votre cycle complet',
+  water_wash: 'Eau consommée (lavage)', elec_wash: 'Électricité lavage', elec_dry: 'Électricité séchage', energy_total: 'Énergie totale', energy_cost: 'Coût énergétique estimé (établissement)',
+  src_constructeur: 'Donnée constructeur', src_estimation: 'Estimation', src_mesure: 'Mesure réelle',
+  dom_title: 'Comparaison avec un lavage domestique', dom_none: 'Pas de donnée domestique comparable pour cette température : aucune comparaison n\'est affichée.',
+  dom_hyp: 'Hypothèse : {l} lavage(s) dans un {m} pour la même quantité de linge, à la même température.',
+  review_q: 'Comment s\'est passé votre lavage ?', review_dry_q: 'Comment s\'est passé votre séchage ? (facultatif)', stars_req: 'Note obligatoire', comment_opt: 'Commentaire (facultatif)',
+  send_review: 'Envoyer mon avis', later: 'Plus tard', thanks_review: 'Merci pour votre avis !', no_reviews: 'Aucun avis en attente.',
+  profile: 'Mon profil', verified: 'Adresse vérifiée', not_verified: 'Adresse à vérifier', verify: 'Vérifier', fidelity: 'Fidélité',
+  fid_sub: 'Un séchage offert (3 €) tous les 100 € rechargés', fid_left: 'Encore {a} avant votre prochain séchage offert', rewards: 'Mes récompenses',
+  rw_firstWash: 'Premier lavage offert', rw_dryFree: 'Séchage offert', rw_available: 'Disponible', rw_used: 'Utilisé',
+  referral: 'Parrainage', ref_sub: 'Votre filleul et vous recevez chacun un séchage offert.', copy: 'Copier', copied: 'Copié !',
+  notifications: 'Notifications', push: 'Notifications push sur ce navigateur', push_on: 'Activées', push_ask: 'Autoriser',
+  push_off: 'Non disponibles dans cet aperçu', language: 'Langue', theme: 'Apparence', th_auto: 'Auto', th_light: 'Clair', th_dark: 'Sombre',
+  manager_space: 'Espace gérant', logout: 'Se déconnecter', reset_demo: 'Réinitialiser les données de démo', reset_confirm: 'Toutes les données de démonstration seront effacées. Continuer ?',
+  simulated_list: 'Ce qui est simulé dans ce prototype', edit_name: 'Nom affiché', save: 'Enregistrer', saved: 'Enregistré',
+  login: 'Connexion', signup: 'Inscription', forgot: 'Mot de passe oublié', email: 'Adresse e-mail', password: 'Mot de passe', name: 'Prénom',
+  ref_code: 'Code de parrainage (facultatif)', consent: 'J\'accepte que mes données soient utilisées pour gérer mon compte (RGPD).', create: 'Créer mon compte',
+  do_login: 'Se connecter', demo_accounts: 'Comptes de démonstration', demo_client: 'Client', demo_manager: 'Gérant',
+  verify_title: 'Vérifiez votre adresse e-mail', verify_sim: 'E-mail simulé : votre code de vérification est {c}.', verify_code: 'Code reçu par e-mail',
+  reset_send: 'Recevoir un code', reset_sim: 'E-mail simulé : votre code de réinitialisation est {c}.', reset_code: 'Code', new_pw: 'Nouveau mot de passe', reset_do: 'Changer le mot de passe',
+  err_email_invalid: 'Adresse e-mail invalide.', err_password_short: 'Le mot de passe doit contenir au moins 8 caractères.', err_email_taken: 'Un compte existe déjà avec cette adresse.',
+  err_ref_unknown: 'Code de parrainage inconnu.', err_ref_self: 'Vous ne pouvez pas utiliser votre propre code.', err_ref_limit: 'Ce code a atteint sa limite mensuelle.',
+  err_login_failed: 'E-mail ou mot de passe incorrect.', err_code_wrong: 'Code incorrect.', err_consent: 'Merci d\'accepter les conditions.', pw_changed: 'Mot de passe modifié. Vous pouvez vous connecter.',
+  welcome: 'Bienvenue ! Votre premier lavage est offert.',
+  access_title: 'Accéder à la laverie', address: 'Adresse', current_slot: 'Plage horaire actuelle', slot_free: 'Accès libre 7h00 – 22h00', slot_code: 'Accès sécurisé 22h00 – 7h00',
+  your_code: 'Code d\'accès de la nuit', valid_from: 'Valable de {a} à {b}', expires_in: 'Expire dans', copy_code: 'Copier le code', itinerary: 'Itinéraire', copy_address: 'Copier l\'adresse',
+  code_locked: 'Connectez-vous pour voir le code.', code_sim: 'Simulation : le digicode n\'est pas encore connecté, ce code n\'ouvre pas réellement la porte.',
+  next_code: 'Le prochain code apparaîtra ici à 22h00.',
+  info_title: 'Informations pratiques', hours: 'Horaires', hours_txt: 'Ouvert 24h/24, 7j/7. Entrée libre de 7h00 à 22h00, avec code de 22h00 à 7h00.',
+  prices: 'Tarifs', per15: 'les 15 min', fleet: 'Le parc', help: 'Besoin d\'aide ?', help_txt: 'Une machine en panne ? Signalez-la depuis un avis : le gérant est alerté et vous êtes remboursé si le cycle n\'a pas eu lieu.',
+  search_advice: 'Rechercher : laine, jean, couette, 60 °C…', by_temp: 'Par température', by_fabric: 'Par matière',
+  temp_adv: 'Température conseillée', program: 'Programme', spin: 'Essorage', care: 'Précautions', dryer_ok: 'Séchage',
+  dry_title: 'Bien sécher son linge', specs: 'Caractéristiques de référence', nominal: 'Capacité nominale (1:18)', f22: 'Capacité au facteur 1:22', drum: 'Volume du tambour',
+  ref_time: 'Temps de référence', ref_kwh: 'Consommation de référence', heatpump: 'Pompe à chaleur', ref_disclaimer: 'Références constructeur, pas des garanties pour toutes les charges.',
+  durations: 'Durées recommandées (indicatives)', assistant: 'Assistant de séchage', a_qty: 'Quantité de linge', a_textile: 'Type de textile', a_spin: 'Niveau d\'essorage', a_humid: 'Humidité du linge',
+  a_cap: 'Capacité souhaitée', a_auto: 'Automatique', a_result: 'Notre conseil', choose_duration: 'Choisir cette durée',
+  t_light: 'Légers (t-shirts, synthétiques)', t_mixed: 'Mélangés (quotidien)', t_heavy: 'Épais (serviettes, jeans)', t_duvet: 'Couette ou duvet',
+  s_high: 'Fort (1 000 tr/min et plus)', s_mid: 'Moyen', s_low: 'Faible ou délicat', h_damp: 'Juste humide', h_wet: 'Mouillé', h_soaked: 'Très mouillé',
+  tips: 'Conseils d\'optimisation', not_guarantee: 'Une durée conseillée n\'est pas une garantie de séchage complet : vérifiez votre linge à la fin du cycle.',
+  impact_title: 'Mon impact environnemental', impact_hist: 'Historique énergétique', impact_months: 'Par mois', last_cycle: 'Dernier cycle complet', no_cycle: 'Lancez votre premier lavage pour voir votre impact.',
+  data_legend: 'Les valeurs affichées sont des données constructeur ou des estimations, jamais des mesures : aucun compteur n\'est encore connecté.',
+  notifs: 'Notifications', no_notifs: 'Aucune notification.', mark_read: 'Tout marquer comme lu',
+  n_welcome: 'Bienvenue chez Laverie Colibri ! Votre premier lavage est offert.', n_wash_start: 'Lavage lancé sur {machine}.', n_dry_start: 'Séchage lancé sur {machine}.',
+  n_wash_end: 'Votre lavage sur {machine} est terminé.', n_dry_end: 'Votre séchage sur {machine} est terminé.', n_reminder: 'Pensez à récupérer votre linge ({machine}).',
+  n_pay_failed: 'Paiement refusé ({amount}).', n_recharge_ok: 'Recharge de {amount} validée.', n_reward: 'Récompense obtenue : un séchage offert.', n_referral: 'Parrainage validé : {who} vous offre un séchage.',
+  n_referral_new: 'Code de parrainage validé : un séchage vous est offert.', n_refund: 'Remboursement de {amount} crédité sur votre portefeuille.',
+  wallet_title: 'Recharger mon portefeuille', recharge_ok: 'Recharge de {a} créditée.', recharge_fail: 'Paiement refusé : votre portefeuille n\'a pas été crédité.', reward_won: 'Bravo : un séchage offert a été ajouté !',
+  back: 'Retour', min: 'min', kwh: 'kWh', liters: 'L'
+},
+en: {
+  tagline: 'Eco-friendly self-service laundry', open247: 'Open 24/7',
+  nav_home: 'Home', nav_machines: 'Machines', nav_wash: 'Wash', nav_activity: 'Activity', nav_profile: 'Profile',
+  proto: 'Demo prototype: Stripe test payments are simulated, machines and door keypad are not connected.',
+  hello: 'Hello {name}', hello_sub: 'Your laundry, on your schedule.',
+  free_until: 'Free entry until 10:00 pm. No code needed.', secure_now: 'Secure access: your code is required to enter.',
+  see_code: 'Show my code', access: 'Get into the laundry', balance: 'Available balance', recharge: 'Top up',
+  machines_free: 'Free machines', washers: 'Washers', dryers: 'Dryers', start_cycle: 'Start a cycle',
+  running: 'Running', ends_in: 'Ends in', ends_at: 'Expected end {t}', done: 'Done',
+  review_pending: 'A review is waiting: how was your wash?', give_review: 'Leave a review',
+  shortcuts: 'Make the most of the laundry', advice_wash: 'Washing tips', advice_dry: 'Drying well', impact: 'My environmental impact', info: 'Practical info',
+  impact_month: 'Your impact this month', water: 'Water', elec: 'Electricity', cycles: 'cycles', see_detail: 'See details',
+  all: 'All', filter_cap: 'Capacity', status_free: 'Free', status_busy: 'In use', status_waiting: 'Waiting', status_hs: 'Out of order',
+  available_at: 'Free around {t}', available_now: 'Available now', sim_status: 'Simulated statuses: machines are not yet connected to the app.',
+  choose_this: 'Pick this machine', wash: 'Wash', dry: 'Dry', capacity: 'Capacity', temperature: 'Temperature', duration: 'Duration',
+  free_n: '{n} free', none_free: 'None free', machine_assigned: 'Assigned machine', detergent: 'Ecocert Classic liquid detergent included, dosed automatically.',
+  locker: 'Smart locker', locker_sub: 'Clean laundry kept up to 24 h, opens with a code or from the app', first_wash: 'Use my free first wash',
+  dry_reward: 'Use a free dry ({v})', payment: 'Payment', wallet: 'Wallet', card: 'Bank card',
+  summary: 'Summary', price: 'Price', discount: 'Discount', total: 'Total', pay_start: 'Pay and start', start_free: 'Start for free',
+  energy_est: 'Energy estimate', advice: 'Tip', label_note: 'The care label always comes first.',
+  temp_30: 'Lightly soiled clothes, colours and compatible delicates.', temp_40: 'Everyday clothes, compatible cotton and synthetics.',
+  temp_60: 'Towels, bed linen and durable fabrics.', temp_90: 'White, durable fabrics whose label allows this temperature.',
+  open_assistant: 'Help me choose a duration', promo: 'Offer',
+  err_balance: 'Insufficient balance: top up your wallet or pay by card.', err_machine_unavailable: 'This machine was just taken. Another one will be offered.',
+  err_card_declined: 'Payment declined by the bank (declined test card).', err_machine: 'Machine not found.',
+  started: 'Started! {m} is running. Expected end {t}.', locker_code: 'Locker #{n} – code {c}',
+  stripe_title: 'Secure payment – Stripe (test mode)', stripe_hint: 'Approved card: 4242 4242 4242 4242. Declined card: 4000 0000 0000 0002. No real charge.',
+  card_number: 'Card number (test)', pay: 'Pay {a}', cancel: 'Cancel', close: 'Close',
+  webhook_wait: 'Payment confirmed by Stripe, credit validated by the server (webhook).',
+  tab_run: 'Running', tab_hist: 'History', tab_reviews: 'Reviews to give', no_run: 'No cycle running.', no_hist: 'No activity yet.',
+  f_wash: 'Washes', f_dry: 'Dries', f_recharge: 'Top-ups', f_reward: 'Rewards', f_refund: 'Refunds', f_locker: 'Lockers',
+  status_running: 'Running', status_done: 'Done', status_refunded: 'Refunded', method_wallet: 'Wallet', method_card: 'Card', method_reward: 'Free',
+  collected: 'I collected my laundry', cycle_detail: 'Cycle details', full_cycle: 'Your complete cycle',
+  water_wash: 'Water used (wash)', elec_wash: 'Electricity – wash', elec_dry: 'Electricity – dry', energy_total: 'Total energy', energy_cost: 'Estimated energy cost (laundry)',
+  src_constructeur: 'Manufacturer data', src_estimation: 'Estimate', src_mesure: 'Real measurement',
+  dom_title: 'Compared with a home wash', dom_none: 'No comparable home data for this temperature: no comparison shown.',
+  dom_hyp: 'Assumption: {l} wash(es) in a {m} for the same amount of laundry, at the same temperature.',
+  review_q: 'How was your wash?', review_dry_q: 'How was your dry? (optional)', stars_req: 'Rating required', comment_opt: 'Comment (optional)',
+  send_review: 'Send my review', later: 'Later', thanks_review: 'Thanks for your review!', no_reviews: 'No pending review.',
+  profile: 'My profile', verified: 'Email verified', not_verified: 'Email to verify', verify: 'Verify', fidelity: 'Loyalty',
+  fid_sub: 'A free dry (€3) for every €100 topped up', fid_left: '{a} to go before your next free dry', rewards: 'My rewards',
+  rw_firstWash: 'Free first wash', rw_dryFree: 'Free dry', rw_available: 'Available', rw_used: 'Used',
+  referral: 'Referral', ref_sub: 'You and your friend each get a free dry.', copy: 'Copy', copied: 'Copied!',
+  notifications: 'Notifications', push: 'Push notifications in this browser', push_on: 'Enabled', push_ask: 'Allow',
+  push_off: 'Not available in this preview', language: 'Language', theme: 'Appearance', th_auto: 'Auto', th_light: 'Light', th_dark: 'Dark',
+  manager_space: 'Manager area', logout: 'Log out', reset_demo: 'Reset demo data', reset_confirm: 'All demo data will be erased. Continue?',
+  simulated_list: 'What this prototype simulates', edit_name: 'Display name', save: 'Save', saved: 'Saved',
+  login: 'Log in', signup: 'Sign up', forgot: 'Forgot password', email: 'Email address', password: 'Password', name: 'First name',
+  ref_code: 'Referral code (optional)', consent: 'I agree that my data is used to manage my account (GDPR).', create: 'Create my account',
+  do_login: 'Log in', demo_accounts: 'Demo accounts', demo_client: 'Customer', demo_manager: 'Manager',
+  verify_title: 'Verify your email address', verify_sim: 'Simulated email: your verification code is {c}.', verify_code: 'Code received by email',
+  reset_send: 'Get a code', reset_sim: 'Simulated email: your reset code is {c}.', reset_code: 'Code', new_pw: 'New password', reset_do: 'Change password',
+  err_email_invalid: 'Invalid email address.', err_password_short: 'Password must have at least 8 characters.', err_email_taken: 'An account already exists with this email.',
+  err_ref_unknown: 'Unknown referral code.', err_ref_self: 'You cannot use your own code.', err_ref_limit: 'This code reached its monthly limit.',
+  err_login_failed: 'Wrong email or password.', err_code_wrong: 'Wrong code.', err_consent: 'Please accept the terms.', pw_changed: 'Password changed. You can log in.',
+  welcome: 'Welcome! Your first wash is free.',
+  access_title: 'Getting in', address: 'Address', current_slot: 'Current time slot', slot_free: 'Free entry 7:00 am – 10:00 pm', slot_code: 'Secure entry 10:00 pm – 7:00 am',
+  your_code: 'Tonight\'s access code', valid_from: 'Valid from {a} to {b}', expires_in: 'Expires in', copy_code: 'Copy code', itinerary: 'Directions', copy_address: 'Copy address',
+  code_locked: 'Log in to see the code.', code_sim: 'Simulation: the door keypad is not connected yet, this code does not really open the door.',
+  next_code: 'The next code will appear here at 10:00 pm.',
+  info_title: 'Practical info', hours: 'Opening hours', hours_txt: 'Open 24/7. Free entry from 7:00 am to 10:00 pm, with a code from 10:00 pm to 7:00 am.',
+  prices: 'Prices', per15: 'per 15 min', fleet: 'Our machines', help: 'Need help?', help_txt: 'A machine is broken? Report it in a review: the manager is alerted and you are refunded if the cycle did not run.',
+  search_advice: 'Search: wool, jeans, duvet, 60 °C…', by_temp: 'By temperature', by_fabric: 'By fabric',
+  temp_adv: 'Recommended temperature', program: 'Programme', spin: 'Spin', care: 'Precautions', dryer_ok: 'Drying',
+  dry_title: 'Drying well', specs: 'Reference specifications', nominal: 'Nominal capacity (1:18)', f22: 'Capacity at 1:22', drum: 'Drum volume',
+  ref_time: 'Reference time', ref_kwh: 'Reference consumption', heatpump: 'Heat pump', ref_disclaimer: 'Manufacturer references, not a guarantee for every load.',
+  durations: 'Recommended durations (indicative)', assistant: 'Drying assistant', a_qty: 'Amount of laundry', a_textile: 'Fabric type', a_spin: 'Spin level', a_humid: 'How wet is it',
+  a_cap: 'Preferred capacity', a_auto: 'Automatic', a_result: 'Our advice', choose_duration: 'Choose this duration',
+  t_light: 'Light (t-shirts, synthetics)', t_mixed: 'Mixed (everyday)', t_heavy: 'Thick (towels, jeans)', t_duvet: 'Duvet or comforter',
+  s_high: 'High (1,000 rpm and more)', s_mid: 'Medium', s_low: 'Low or delicate', h_damp: 'Just damp', h_wet: 'Wet', h_soaked: 'Very wet',
+  tips: 'Optimisation tips', not_guarantee: 'A recommended duration does not guarantee fully dry laundry: check it at the end of the cycle.',
+  impact_title: 'My environmental impact', impact_hist: 'Energy history', impact_months: 'By month', last_cycle: 'Latest complete cycle', no_cycle: 'Start your first wash to see your impact.',
+  data_legend: 'Figures shown are manufacturer data or estimates, never measurements: no meter is connected yet.',
+  notifs: 'Notifications', no_notifs: 'No notifications.', mark_read: 'Mark all as read',
+  n_welcome: 'Welcome to Laverie Colibri! Your first wash is free.', n_wash_start: 'Wash started on {machine}.', n_dry_start: 'Dry started on {machine}.',
+  n_wash_end: 'Your wash on {machine} is done.', n_dry_end: 'Your dry on {machine} is done.', n_reminder: 'Remember to collect your laundry ({machine}).',
+  n_pay_failed: 'Payment declined ({amount}).', n_recharge_ok: 'Top-up of {amount} confirmed.', n_reward: 'Reward earned: a free dry.', n_referral: 'Referral confirmed: {who} gives you a free dry.',
+  n_referral_new: 'Referral code accepted: you get a free dry.', n_refund: 'Refund of {amount} credited to your wallet.',
+  wallet_title: 'Top up my wallet', recharge_ok: 'Top-up of {a} credited.', recharge_fail: 'Payment declined: your wallet was not credited.', reward_won: 'Well done: a free dry was added!',
+  back: 'Back', min: 'min', kwh: 'kWh', liters: 'L'
+}};
+
+const FABRICS = [
+  { k: 'coton', fr: ['Coton', '40 °C (60 °C pour le linge blanc ou très sale)', 'Coton / quotidien', 'Fort (1 000–1 400 tr/min)', 'Laver les couleurs foncées à l\'envers ; le coton peut rétrécir à haute température la première fois.', 'Oui, chaleur normale'],
+    en: ['Cotton', '40 °C (60 °C for whites or very dirty laundry)', 'Cotton / everyday', 'High (1,000–1,400 rpm)', 'Wash dark colours inside out; cotton may shrink at high temperature the first time.', 'Yes, normal heat'], kw: 'jean serviette drap t-shirt' },
+  { k: 'polyester', fr: ['Polyester', '30–40 °C', 'Synthétique', 'Moyen (800 tr/min)', 'Éviter les hautes températures qui marquent les plis ; bien secouer avant séchage.', 'Oui, chaleur douce et durée courte'],
+    en: ['Polyester', '30–40 °C', 'Synthetics', 'Medium (800 rpm)', 'Avoid high temperatures that set creases; shake well before drying.', 'Yes, low heat, short duration'], kw: 'sport polaire veste' },
+  { k: 'laine', fr: ['Laine', '30 °C maximum', 'Laine / délicat', 'Faible (400–600 tr/min)', 'Retourner le vêtement, ne pas surcharger, éviter les chocs de température qui feutrent la laine.', 'Non : séchage à plat recommandé'],
+    en: ['Wool', '30 °C maximum', 'Wool / delicates', 'Low (400–600 rpm)', 'Turn inside out, do not overload, avoid temperature shocks that felt the wool.', 'No: dry flat'], kw: 'pull chaussettes' },
+  { k: 'lin', fr: ['Lin', '40 °C', 'Coton ou délicat', 'Faible à moyen', 'Le lin se froisse : sortir le linge rapidement et le suspendre encore légèrement humide.', 'Possible mais court, ou à l\'air libre'],
+    en: ['Linen', '40 °C', 'Cotton or delicates', 'Low to medium', 'Linen creases: take it out quickly and hang it while slightly damp.', 'Possible but short, or air-dry'], kw: 'chemise' },
+  { k: 'viscose', fr: ['Viscose', '30 °C', 'Délicat', 'Faible', 'Fibre fragile à l\'état mouillé : ne pas tordre, laver avec des textiles légers.', 'Non recommandé'],
+    en: ['Viscose', '30 °C', 'Delicates', 'Low', 'Fragile when wet: do not wring, wash with light fabrics.', 'Not recommended'], kw: 'robe blouse' },
+  { k: 'elasthanne', fr: ['Élasthanne', '30 °C', 'Délicat ou synthétique', 'Faible à moyen', 'La chaleur détend les fibres élastiques : éviter 60 °C et plus.', 'À éviter ou chaleur très douce'],
+    en: ['Elastane', '30 °C', 'Delicates or synthetics', 'Low to medium', 'Heat damages elastic fibres: avoid 60 °C and above.', 'Avoid, or very low heat'], kw: 'legging maillot sport jean stretch' },
+  { k: 'soie', fr: ['Soie', '30 °C maximum (ou lavage à la main)', 'Soie / délicat', 'Très faible', 'Utiliser un filet de lavage ; vérifier si l\'étiquette n\'impose pas le nettoyage à sec.', 'Non'],
+    en: ['Silk', '30 °C maximum (or hand wash)', 'Silk / delicates', 'Very low', 'Use a laundry bag; check the label does not require dry cleaning.', 'No'], kw: 'foulard' },
+  { k: 'synth', fr: ['Textiles synthétiques', '30–40 °C', 'Synthétique', 'Moyen', 'Charge réduite pour limiter les plis ; un filet limite le relargage de microfibres.', 'Oui, chaleur douce'],
+    en: ['Synthetic fabrics', '30–40 °C', 'Synthetics', 'Medium', 'Smaller load to limit creases; a laundry bag limits microfibre release.', 'Yes, low heat'], kw: 'nylon acrylique doudoune' }
+];
+const TIPS = {
+  fr: [['Un bon essorage', 'Plus le linge sort essoré, moins le séchage dure : un essorage fort peut faire gagner une tranche de 15 minutes.'],
+    ['Pas de surcharge', 'Un tambour trop plein empêche l\'air chaud de circuler : le séchage est plus long et moins homogène.'],
+    ['Séparer léger et épais', 'Les t-shirts sèchent bien plus vite que les serviettes : en les séparant, vous ne payez pas pour sécher le léger trop longtemps.'],
+    ['Couettes', 'Préférez le TD6-14 HP, vérifiez que l\'étiquette autorise le sèche-linge et secouez la couette à mi-parcours.'],
+    ['Les étiquettes', 'Le symbole du carré avec un rond indique si le séchage en tambour est autorisé, et à quelle chaleur.'],
+    ['Ne pas prolonger inutilement', 'Un linge sur-séché s\'abîme et se froisse : mieux vaut ajouter 15 minutes que d\'en prendre 30 de trop.']],
+  en: [['Spin well', 'The better spun the laundry, the shorter the dry: a high spin can save a 15-minute slot.'],
+    ['Do not overload', 'A packed drum stops hot air from circulating: drying takes longer and is uneven.'],
+    ['Separate light and thick', 'T-shirts dry much faster than towels: separating them means you do not overpay to dry light items.'],
+    ['Duvets', 'Choose the TD6-14 HP, check the label allows tumble drying and shake the duvet halfway.'],
+    ['Labels', 'The square with a circle tells you whether tumble drying is allowed, and at what heat.'],
+    ['Do not over-dry', 'Over-dried laundry wears and creases: better to add 15 minutes than to take 30 too many.']]
+};
+const DRY_TABLE = {
+  'TD6-11HP': { fr: [['Petite charge ou complément', 15], ['Charge classique de 6 kg', 30], ['Charge importante de 10 kg', 45], ['Textiles épais ou séchage difficile', 60]],
+    en: [['Small load or top-up', 15], ['Standard 6 kg load', 30], ['Large 10 kg load', 45], ['Thick fabrics or hard drying', 60]] },
+  'TD6-14HP': { fr: [['Petite charge ou complément', 15], ['Charge partielle ou textiles légers', 30], ['Charge importante ou linge volumineux', 45], ['Couettes et duvets épais', 60]],
+    en: [['Small load or top-up', 15], ['Partial load or light fabrics', 30], ['Large or bulky load', 45], ['Thick duvets and comforters', 60]] }
+};
+
+{
+const C = window.Core;
+const KEY = 'laverie_colibri_v1';
+let st;
+try { const raw = localStorage.getItem(KEY); if (raw) st = JSON.parse(raw); } catch (e) { st = null; }
+if (!st || st.v !== 1) st = C.seed(Date.now());
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (e) { /* aperçu sans stockage : données en mémoire */ } };
+const now = () => Date.now() + (st.clockOffset || 0);
+
+const ui = {
+  route: 'home', authTab: 'login', pendingVerify: null, resetEmail: '', resetSim: null,
+  washKind: 'wash', wash: { cap: 6, temp: 40, locker: false, first: true, method: 'wallet', machineId: null },
+  dry: { cap: 11, min: 30, reward: true, method: 'wallet', machineId: null },
+  mKind: 'all', mCap: 'all', actTab: 'run', hist: 'all', adviceQ: '', adviceOpen: null,
+  asst: { qty: 6, textile: 'mixed', spin: 'mid', humid: 'wet', cap: 'auto' },
+  admin: 'fin', aSearch: '', aUser: null, ePeriod: 'day', rvMachine: 'all', testOut: null
+};
+
+/* ---------- Utilitaires ---------- */
+const lang = () => st.lang || 'fr';
+const L = (fr, en) => (lang() === 'en' ? en : fr);
+function t(k, v) { let s = (I18N[lang()] && I18N[lang()][k]) || I18N.fr[k] || k; if (v) for (const x in v) s = s.split('{' + x + '}').join(v[x]); return s; }
+const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const eur = (x) => new Intl.NumberFormat(lang() === 'en' ? 'en-IE' : 'fr-FR', { style: 'currency', currency: 'EUR' }).format(x || 0);
+const nf = (x, d) => new Intl.NumberFormat(lang() === 'en' ? 'en-GB' : 'fr-FR', { maximumFractionDigits: d == null ? 2 : d, minimumFractionDigits: 0 }).format(x || 0);
+const hm = (ms) => new Intl.DateTimeFormat(lang() === 'en' ? 'en-GB' : 'fr-FR', { timeZone: C.TZ, hour: '2-digit', minute: '2-digit' }).format(new Date(ms));
+const dt = (ms) => new Intl.DateTimeFormat(lang() === 'en' ? 'en-GB' : 'fr-FR', { timeZone: C.TZ, day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }).format(new Date(ms));
+const dshort = (ms) => new Intl.DateTimeFormat(lang() === 'en' ? 'en-GB' : 'fr-FR', { timeZone: C.TZ, day: 'numeric', month: 'short' }).format(new Date(ms));
+function left(ms) {
+  const s = Math.max(0, Math.round(ms / 1000)); const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), sec = s % 60;
+  return h ? `${h} h ${String(m).padStart(2, '0')}` : `${m}:${String(sec).padStart(2, '0')}`;
+}
+const me = () => (st.session ? C.findUser(st, st.session) : null);
+const admin = () => { const u = me(); return u && u.role === 'admin'; };
+const modelName = (id) => C.MODELS[id].name;
+const srcTag = (s) => `<span class="tag src-${s}">${t('src_' + s)}</span>`;
+
+const P = {
+  home: '<path d="M3 11 12 4l9 7"/><path d="M5 10v10h14V10"/>',
+  machines: '<rect x="4" y="3" width="16" height="18" rx="3"/><circle cx="12" cy="13" r="4.5"/><path d="M8 6.5h2"/>',
+  wash: '<path d="M12 5v14M5 12h14"/>',
+  activity: '<path d="M4 6h16M4 12h10M4 18h7"/><circle cx="18" cy="16" r="3.5"/><path d="M18 14.5V16l1 1"/>',
+  user: '<circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/>',
+  bell: '<path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4z"/><path d="M10 20a2 2 0 0 0 4 0"/>',
+  back: '<path d="M15 5l-7 7 7 7"/>',
+  key: '<circle cx="8" cy="15" r="4"/><path d="M11 12l9-9M17 6l2 2M15 8l2 2"/>',
+  drop: '<path d="M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.5 6-11 6-11z"/>',
+  bolt: '<path d="M13 3 5 13h6l-1 8 8-10h-6z"/>',
+  leaf: '<path d="M5 19C5 9 11 5 20 4c-1 9-5 15-15 15z"/><path d="M5 19l8-8"/>',
+  wind: '<path d="M3 8h11a3 3 0 1 0-3-3M3 12h15a3 3 0 1 1-3 3M3 16h7"/>',
+  info: '<circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/>',
+  gift: '<rect x="3" y="9" width="18" height="12" rx="2"/><path d="M12 9v12M3 13h18M12 9c-2-5-6-5-6-2s6 2 6 2c2-5 6-5 6-2s-6 2-6 2"/>',
+  card: '<rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18"/>',
+  shield: '<path d="M12 3 5 6v6c0 4.5 3 7.5 7 9 4-1.5 7-4.5 7-9V6z"/>',
+  star: '<path d="M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.8L12 16.9 6.8 19.6l1-5.8L3.5 9.7l5.9-.8z" fill="currentColor"/>',
+  copy: '<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/>',
+  map: '<path d="M12 21s7-6 7-11a7 7 0 0 0-14 0c0 5 7 11 7 11z"/><circle cx="12" cy="10" r="2.5"/>',
+  chart: '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',
+  search: '<circle cx="11" cy="11" r="6"/><path d="m20 20-4.5-4.5"/>',
+  lock: '<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',
+  wallet: '<path d="M4 7h14a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a1 1 0 0 1-1-1z"/><path d="M4 7l11-3v3M16 13h2"/>'
+};
+const ic = (n) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${P[n]}</svg>`;
+// Logo provisoire en trait fin (à remplacer par le logo officiel fourni)
+const LOGO = '<svg class="logo" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="Laverie Colibri"><path d="M6 23.5 23.5 25.5"/><path d="M23.5 25.5c2-5.5 8.5-6.8 12-3.6 3.2 3 3.1 8.4-.3 12.6-4.2 5-8.9 10-12.6 17.5"/><path d="M35.2 21.6c5.3-4.4 13.1-10.2 22.8-13.6-4 8-10.8 14.1-18 18.2"/><path d="M37.4 28c7.2-2.1 14.5-2.5 20.6-.6-6.7 4.2-13.6 5.4-20.1 5"/><path d="M30.5 39.5c.6 5.5 2.2 10.5 1.6 16.5M27 45l-3.6 12.5"/><circle cx="29.2" cy="24.6" r="1" fill="currentColor"/><path d="M41 52c3-1 6-3.5 7.5-7" stroke-width="1.3"/><path d="M45 47.5c1.5.5 3 .3 4-.6" stroke-width="1.3"/></svg>';
+
+/* ---------- Thème ---------- */
+function applyTheme() {
+  const r = document.documentElement;
+  if (st.theme === 'light' || st.theme === 'dark') r.dataset.theme = st.theme; else delete r.dataset.theme;
+  r.lang = lang();
+}
+
+/* ---------- Toast / modal ---------- */
+let toastTimer;
+function toast(msg) {
+  const L2 = document.getElementById('layer');
+  let el = document.querySelector('.toast');
+  if (!el) { el = document.createElement('div'); el.className = 'toast'; el.setAttribute('role', 'status'); L2.appendChild(el); }
+  el.textContent = msg; clearTimeout(toastTimer); toastTimer = setTimeout(() => el.remove(), 3800);
+}
+function openModal(html) {
+  closeModal();
+  const m = document.createElement('div'); m.className = 'modal'; m.id = 'modal';
+  m.innerHTML = `<div class="sheet" role="dialog" aria-modal="true"><div class="grab"></div>${html}</div>`;
+  m.addEventListener('click', (e) => { if (e.target === m) closeModal(); });
+  document.getElementById('layer').appendChild(m);
+  const f = m.querySelector('input,button'); if (f) f.focus();
+}
+function closeModal() { const m = document.getElementById('modal'); if (m) m.remove(); }
+async function copyText(s) { try { await navigator.clipboard.writeText(s); toast(t('copied')); } catch (e) { toast(s); } }
+
+/* ---------- Navigation ---------- */
+const PAGES = { home: 1, machines: 1, wash: 1, activity: 1, profile: 1, 'advice-wash': 1, 'advice-dry': 1, impact: 1, access: 1, info: 1, notifs: 1, admin: 1 };
+function go(r) {
+  if (!PAGES[r]) r = 'home';
+  if (r === 'admin' && !admin()) r = 'home';
+  ui.route = r; try { history.replaceState(null, '', '#' + r); } catch (e) { /* ignore */ }
+  render(); window.scrollTo(0, 0);
+}
+
+/* ---------- Écrans d'authentification ---------- */
+function authView() {
+  const s = st.settings, a = C.getAccess(st, null, now());
+  let form = '';
+  if (ui.pendingVerify) {
+    const u = C.findUser(st, ui.pendingVerify);
+    form = `<div class="card stack"><h2>${t('verify_title')}</h2><div class="banner">${ic('info')}<span>${t('verify_sim', { c: esc(u.verifyCode) })}</span></div>
+      <label class="f">${t('verify_code')}<input id="vcode" inputmode="numeric" autocomplete="one-time-code"></label>
+      <button class="btn full" data-act="verify">${t('verify')}</button></div>`;
+  } else if (ui.authTab === 'login') {
+    form = `<form class="card stack" data-form="login"><label class="f">${t('email')}<input id="lemail" type="email" autocomplete="email" required></label>
+      <label class="f">${t('password')}<input id="lpw" type="password" autocomplete="current-password" required></label>
+      <button class="btn full">${t('do_login')}</button>
+      <button type="button" class="btn sec sm" data-act="auth" data-arg="forgot">${t('forgot')}</button></form>
+      <div class="card soft stack small"><strong>${t('demo_accounts')}</strong>
+      <div class="row between wrap"><span>${t('demo_client')} : etudiant@demo.fr / demo1234</span><button class="btn sm ghost" data-act="demo" data-arg="client">${t('do_login')}</button></div>
+      <div class="row between wrap"><span>${t('demo_manager')} : gerant@laveriecolibri.fr / colibri2027</span><button class="btn sm ghost" data-act="demo" data-arg="admin">${t('do_login')}</button></div></div>`;
+  } else if (ui.authTab === 'signup') {
+    form = `<form class="card stack" data-form="signup"><label class="f">${t('name')}<input id="sname" autocomplete="given-name"></label>
+      <label class="f">${t('email')}<input id="semail" type="email" autocomplete="email" required></label>
+      <label class="f">${t('password')}<input id="spw" type="password" autocomplete="new-password" minlength="8" required></label>
+      <label class="f">${t('ref_code')}<input id="sref" placeholder="COLIBRI-1234" autocapitalize="characters"></label>
+      <label class="switch small"><span>${t('consent')}</span><input type="checkbox" id="sconsent"></label>
+      <button class="btn full">${t('create')}</button></form>`;
+  } else {
+    form = `<form class="card stack" data-form="forgot"><label class="f">${t('email')}<input id="femail" type="email" value="${esc(ui.resetEmail)}" required></label>
+      ${ui.resetSim ? `<div class="banner">${ic('info')}<span>${t('reset_sim', { c: esc(ui.resetSim) })}</span></div>
+      <label class="f">${t('reset_code')}<input id="fcode" inputmode="numeric"></label><label class="f">${t('new_pw')}<input id="fpw" type="password" minlength="8"></label>
+      <button class="btn full">${t('reset_do')}</button>` : `<button class="btn full">${t('reset_send')}</button>`}</form>`;
+  }
+  return `<main><div class="hero">${LOGO}<h1>${esc(s.name)}</h1><p class="mute">${t('tagline')}</p>
+    <span class="pill st-free">${t('open247')}</span>
+    <p class="small mute">${esc(s.address.line1)}, ${esc(s.address.zip)} ${esc(s.address.city)}<br>${a.mode === 'free' ? t('free_until') : t('secure_now')}</p></div>
+    ${ui.pendingVerify ? '' : `<div class="seg" role="group"><button aria-pressed="${ui.authTab === 'login'}" data-act="auth" data-arg="login">${t('login')}</button><button aria-pressed="${ui.authTab === 'signup'}" data-act="auth" data-arg="signup">${t('signup')}</button></div>`}
+    ${form}
+    <div class="row" style="justify-content:center"><button class="chip" data-act="lang">${lang() === 'fr' ? 'English' : 'Français'}</button></div></main>`;
+}
+
+/* ---------- En-tête & navigation ---------- */
+function header(back) {
+  const u = me(); const unread = st.notifications.filter((n) => n.userId === u.id && !n.read).length;
+  return `<header class="top">${back ? `<button class="iconbtn" data-act="go" data-arg="${back}" aria-label="${t('back')}">${ic('back')}</button>` : ''}
+    <button class="brand" data-act="go" data-arg="home">${LOGO}<span>${esc(st.settings.name)}</span></button>
+    <button class="iconbtn" data-act="go" data-arg="notifs" aria-label="${t('notifs')}">${ic('bell')}${unread ? '<span class="dot"></span>' : ''}</button></header>`;
+}
+function nav() {
+  const items = [['home', 'home'], ['machines', 'machines'], ['wash', 'wash'], ['activity', 'activity'], ['profile', 'user']];
+  const cur = ['advice-wash', 'advice-dry', 'impact', 'access', 'info', 'notifs'].includes(ui.route) ? 'home' : ui.route === 'admin' ? 'profile' : ui.route;
+  return `<nav class="bottom" aria-label="Navigation"><div class="in">${items.map(([r, i]) => r === 'wash'
+    ? `<button class="wash" data-act="go" data-arg="wash" ${cur === r ? 'aria-current="page"' : ''}><span class="b">${ic(i)}</span>${t('nav_wash')}</button>`
+    : `<button data-act="go" data-arg="${r}" ${cur === r ? 'aria-current="page"' : ''}>${ic(i)}${t('nav_' + r)}</button>`).join('')}</div></nav>`;
+}
+
+/* ---------- Accueil ---------- */
+function myRunning(u) { return st.cycles.filter((c) => c.userId === u.id && c.status === 'running').sort((a, b) => a.endAt - b.endAt); }
+function runningCard(c) {
+  return `<div class="card stack"><div class="row between"><div class="row"><span class="ic">${ic(c.type === 'wash' ? 'drop' : 'wind')}</span>
+    <div><h3>${c.type === 'wash' ? t('wash') : t('dry')} · ${c.machineId}</h3><p class="small mute">${modelName(c.model)}${c.temp ? ' · ' + c.temp + ' °C' : ''}</p></div></div>
+    <div style="text-align:right"><div class="big num" data-until="${c.endAt}">${left(c.endAt - now())}</div><p class="small mute">${t('ends_at', { t: hm(c.endAt) })}</p></div></div>
+    <div class="meter"><i data-prog="${c.startAt}|${c.endAt}" style="width:${Math.min(100, (now() - c.startAt) / (c.endAt - c.startAt) * 100)}%"></i></div>
+    ${c.locker ? `<p class="small">${ic('lock').replace('<svg', '<svg style="width:15px;height:15px;vertical-align:-2px"')} ${t('locker_code', { n: c.locker.number, c: c.locker.code })}</p>` : ''}</div>`;
+}
+function homeView() {
+  const u = me(), s = st.settings, n = now(), acc = C.getAccess(st, u.id, n);
+  const stats = st.machines.map((m) => [m, C.machineStatus(st, m, n).status]);
+  const fw = stats.filter(([m, x]) => m.kind === 'washer' && x === 'free').length, fd = stats.filter(([m, x]) => m.kind === 'dryer' && x === 'free').length;
+  const run = myRunning(u);
+  const pend = st.cycles.filter((c) => c.userId === u.id && c.reviewPending);
+  const mk = C.parisMonthKey(n);
+  const e = C.energyTotals(st, (c) => c.userId === u.id && C.parisMonthKey(c.startAt) === mk);
+  const promo = (s.promos || []).find((p) => p.active);
+  return `${header()}<main>
+    <div><h1>${t('hello', { name: esc(u.name) })}</h1><p class="mute">${t('hello_sub')}</p></div>
+    ${promo ? `<div class="banner">${ic('gift')}<span><strong>${t('promo')} : ${esc(promo.label)}</strong> −${promo.percent} % ${promo.target === 'all' ? '' : promo.target === 'wash' ? L('sur les lavages', 'on washes') : L('sur les séchages', 'on dries')}</span></div>` : ''}
+    <button class="btn full cta" data-act="go" data-arg="wash">${ic('wash')} ${t('start_cycle')}</button>
+    ${run.map(runningCard).join('')}
+    ${pend.length ? `<button class="banner warn" style="border:0;text-align:left;cursor:pointer;font:inherit;color:inherit" data-act="review" data-arg="${pend[0].id}">${ic('star')}<span>${t('review_pending')} <strong>${t('give_review')}</strong></span></button>` : ''}
+    <div class="card ${acc.mode === 'code' ? 'green' : ''} stack">
+      <div class="row between"><span class="pill ${acc.mode === 'code' ? '' : 'st-free'}" ${acc.mode === 'code' ? 'style="background:rgba(255,255,255,.16)"' : ''}>${t('open247')}</span>${ic(acc.mode === 'code' ? 'lock' : 'key').replace('<svg', '<svg style="width:22px;height:22px"')}</div>
+      <p><strong>${acc.mode === 'free' ? t('free_until') : t('secure_now')}</strong></p>
+      <p class="small" style="opacity:.85">${esc(s.address.line1)}, ${esc(s.address.zip)} ${esc(s.address.city)}</p>
+      <button class="btn ${acc.mode === 'code' ? '' : 'sec'} full" data-act="go" data-arg="access">${acc.mode === 'code' ? t('see_code') : t('access')}</button></div>
+    <div class="grid2">
+      <div class="card stack"><p class="small mute">${t('balance')}</p><div class="big num">${eur(C.balance(st, u.id))}</div><button class="btn sm ice" data-act="recharge">${t('recharge')}</button></div>
+      <button class="card stack" style="text-align:left;cursor:pointer;font:inherit;color:inherit" data-act="go" data-arg="machines"><p class="small mute">${t('machines_free')}</p>
+        <p><span class="big num">${fw}</span> <span class="small">/ 9 ${t('washers').toLowerCase()}</span></p><p><span class="big num">${fd}</span> <span class="small">/ 6 ${t('dryers').toLowerCase()}</span></p></button>
+    </div>
+    <div class="card ice stack"><div class="row between"><h2>${t('impact_month')}</h2>${ic('leaf').replace('<svg', '<svg style="width:22px;height:22px;color:var(--green)"')}</div>
+      ${e.cycles ? `<div class="grid3"><div><p class="small mute">${t('water')}</p><p class="num"><strong>${nf(e.water, 0)} L</strong></p></div><div><p class="small mute">${t('elec')}</p><p class="num"><strong>${nf(e.kWh, 1)} kWh</strong></p></div><div><p class="small mute">${t('cycles')}</p><p class="num"><strong>${e.cycles}</strong></p></div></div>` : `<p class="small">${t('no_cycle')}</p>`}
+      <button class="btn sm sec" data-act="go" data-arg="impact">${t('see_detail')}</button></div>
+    <div class="card"><h2 style="margin-bottom:4px">${t('shortcuts')}</h2><div class="list">
+      ${[['advice-wash', 'drop', 'advice_wash'], ['advice-dry', 'wind', 'advice_dry'], ['impact', 'leaf', 'impact'], ['info', 'info', 'info']].map(([r, i, k]) => `<button class="li" data-act="go" data-arg="${r}"><span class="ic">${ic(i)}</span><span class="grow">${t(k)}</span>›</button>`).join('')}
+    </div></div></main>`;
+}
+
+/* ---------- Machines ---------- */
+function machinesView() {
+  const n = now();
+  const caps = ui.mKind === 'dryer' ? [11, 14] : ui.mKind === 'washer' ? [6, 10, 14] : [6, 10, 11, 14];
+  const list = st.machines.filter((m) => (ui.mKind === 'all' || m.kind === ui.mKind) && (ui.mCap === 'all' || m.capacity === +ui.mCap));
+  return `${header()}<main><h1>${t('nav_machines')}</h1>
+    <div class="seg"><button aria-pressed="${ui.mKind === 'all'}" data-act="mkind" data-arg="all">${t('all')}</button><button aria-pressed="${ui.mKind === 'washer'}" data-act="mkind" data-arg="washer">${t('washers')}</button><button aria-pressed="${ui.mKind === 'dryer'}" data-act="mkind" data-arg="dryer">${t('dryers')}</button></div>
+    <div class="chips"><button class="chip" aria-pressed="${ui.mCap === 'all'}" data-act="mcap" data-arg="all">${t('all')}</button>${caps.map((c) => `<button class="chip" aria-pressed="${String(ui.mCap) === String(c)}" data-act="mcap" data-arg="${c}">${c === 11 ? '9–11' : c} kg</button>`).join('')}</div>
+    <p class="note">${t('sim_status')}</p>
+    <div class="machgrid">${list.map((m) => {
+      const s = C.machineStatus(st, m, n); const M = C.MODELS[m.model];
+      return `<button class="mach ${s.status}" data-act="pickmachine" data-arg="${m.id}" ${s.status !== 'free' ? 'aria-disabled="true"' : ''}>
+        <div class="row between"><span class="id">${m.id}</span>${ic(m.kind === 'washer' ? 'drop' : 'wind').replace('<svg', '<svg style="width:20px;height:20px;color:var(--mute)"')}</div>
+        <span class="small">${M.name}</span><span class="small mute">${M.capLabel || m.capacity + ' kg'}</span>
+        <span class="pill st-${s.status}">${t('status_' + s.status)}</span>
+        <span class="small mute num">${s.status === 'busy' || s.status === 'waiting' ? `<span data-until="${s.endAt}">${left(s.endAt - n)}</span><br>${t('available_at', { t: hm(s.endAt) })}` : s.status === 'free' ? t('available_now') : '—'}</span></button>`;
+    }).join('')}</div></main>`;
+}
+
+/* ---------- Laver / Sécher ---------- */
+function freeOf(kind, cap) { const n = now(); return st.machines.filter((m) => m.kind === kind && m.capacity === cap && C.machineStatus(st, m, n).status === 'free'); }
+function assign(kind) {
+  const o = kind === 'washer' ? ui.wash : ui.dry;
+  const free = freeOf(kind, o.cap);
+  if (o.machineId && free.some((m) => m.id === o.machineId)) return st.machines.find((m) => m.id === o.machineId);
+  return free[0] || null;
+}
+function payBlock(o, total) {
+  const bal = C.balance(st, me().id);
+  return `<div class="stack"><h3>${t('payment')}</h3><div class="grid2">
+    <button class="chip opt" aria-pressed="${o.method === 'wallet'}" data-act="method" data-arg="wallet">${ic('wallet').replace('<svg', '<svg style="width:20px;height:20px"')}<span>${t('wallet')}</span><small>${eur(bal)}</small></button>
+    <button class="chip opt" aria-pressed="${o.method === 'card'}" data-act="method" data-arg="card">${ic('card').replace('<svg', '<svg style="width:20px;height:20px"')}<span>${t('card')}</span><small>Stripe test</small></button></div>
+    ${o.method === 'wallet' && bal < total ? `<div class="banner warn">${ic('info')}<span>${t('err_balance')}</span></div>` : ''}</div>`;
+}
+function washView() {
+  const u = me(); const isW = ui.washKind === 'wash';
+  let body = '';
+  if (isW) {
+    const o = ui.wash, m = assign('washer');
+    const caps = [6, 10, 14];
+    const hasFirst = C.availableRewards(st, u.id, 'firstWash').length > 0;
+    const q = m ? C.quoteWash(st, u.id, { machineId: m.id, temp: o.temp, locker: o.locker, useFirstWash: hasFirst && o.first }) : null;
+    body = `<div class="stack"><h3>${t('capacity')}</h3><div class="grid3">${caps.map((c) => { const f = freeOf('washer', c).length; return `<button class="chip opt" aria-pressed="${o.cap === c}" data-act="wcap" data-arg="${c}"><span>${c} kg</span><small>${eur(st.settings.pricing.wash[c])}</small><small>${f ? t('free_n', { n: f }) : t('none_free')}</small></button>`; }).join('')}</div></div>
+      <div class="stack"><h3>${t('temperature')}</h3><div class="chips">${[30, 40, 60, 90].map((x) => `<button class="chip" aria-pressed="${o.temp === x}" data-act="wtemp" data-arg="${x}">${x} °C</button>`).join('')}</div>
+      <p class="note">${t('temp_' + o.temp)} ${t('label_note')} <button class="btn sm sec" style="min-height:32px;margin-top:4px" data-act="go" data-arg="advice-wash">${t('advice_wash')} ›</button></p></div>
+      <div class="card stack"><label class="switch"><span><strong>${t('locker')} · ${eur(st.settings.pricing.locker)}</strong><br><span class="small mute">${t('locker_sub')}</span></span><input type="checkbox" data-act="wlocker" ${o.locker ? 'checked' : ''}></label>
+      ${hasFirst ? `<label class="switch"><span><strong>${t('first_wash')}</strong></span><input type="checkbox" data-act="wfirst" ${o.first ? 'checked' : ''}></label>` : ''}
+      <p class="small mute">${t('detergent')}</p></div>
+      ${q ? payBlock(o, q.total) + summary(q, 'wash') : `<div class="banner warn">${ic('info')}<span>${t('none_free')} (${o.cap} kg)</span></div>`}`;
+  } else {
+    const o = ui.dry, m = assign('dryer');
+    const hasR = C.availableRewards(st, u.id, 'dryFree');
+    const q = m ? C.quoteDry(st, u.id, { machineId: m.id, minutes: o.min, useDryReward: hasR.length && o.reward }) : null;
+    body = `<div class="stack"><h3>${t('capacity')}</h3><div class="grid2">${[11, 14].map((c) => { const f = freeOf('dryer', c).length; return `<button class="chip opt" aria-pressed="${o.cap === c}" data-act="dcap" data-arg="${c}"><span>${c === 11 ? '9–11' : 14} kg</span><small>${eur(st.settings.pricing.dry[c])} ${t('per15')}</small><small>${f ? t('free_n', { n: f }) : t('none_free')}</small></button>`; }).join('')}</div></div>
+      <div class="stack"><h3>${t('duration')}</h3><div class="chips">${[15, 30, 45, 60].map((x) => `<button class="chip" aria-pressed="${o.min === x}" data-act="dmin" data-arg="${x}">${x} min <small>${eur(C.dryPrice(st, o.cap, x))}</small></button>`).join('')}</div>
+      <button class="btn sm sec" data-act="go" data-arg="advice-dry">${t('open_assistant')} ›</button></div>
+      ${hasR.length ? `<div class="card"><label class="switch"><span><strong>${t('dry_reward', { v: eur(hasR[0].value) })}</strong><br><span class="small mute">×${hasR.length}</span></span><input type="checkbox" data-act="dreward" ${o.reward ? 'checked' : ''}></label></div>` : ''}
+      ${q ? payBlock(o, q.total) + summary(q, 'dry') : `<div class="banner warn">${ic('info')}<span>${t('none_free')}</span></div>`}`;
+  }
+  return `${header()}<main><h1>${t('start_cycle')}</h1>
+    <div class="seg"><button aria-pressed="${isW}" data-act="wkind" data-arg="wash">${ic('drop').replace('<svg', '<svg style="width:18px;height:18px;vertical-align:-3px"')} ${t('wash')}</button><button aria-pressed="${!isW}" data-act="wkind" data-arg="dry">${ic('wind').replace('<svg', '<svg style="width:18px;height:18px;vertical-align:-3px"')} ${t('dry')}</button></div>
+    ${body}</main>`;
+}
+function dryAdvice(model, min) {
+  const row = DRY_TABLE[model][lang()].find((r) => r[1] === min);
+  return row ? row[0] : '';
+}
+function summary(q, kind) {
+  const m = q.machine; const M = C.MODELS[m.model];
+  const en = q.energy; const cost = kind === 'wash' ? C.energyCost(st, en.kWh, en.water) : C.energyCost(st, en.mid, 0);
+  const o = kind === 'wash' ? ui.wash : ui.dry;
+  return `<div class="card stack"><h2>${t('summary')}</h2><dl class="kv">
+    <dt>${t('machine_assigned')}</dt><dd>${m.id} · ${M.name}</dd>
+    <dt>${t('capacity')}</dt><dd>${M.capLabel || m.capacity + ' kg'}</dd>
+    ${kind === 'wash' ? `<dt>${t('temperature')}</dt><dd>${o.temp} °C</dd><dt>${t('duration')}</dt><dd>≈ ${en.timeMin} min</dd>` : `<dt>${t('duration')}</dt><dd>${o.min} min</dd>`}
+    <dt>${kind === 'wash' ? t('wash') : t('dry')}</dt><dd>${q.promo ? `<s class="mute">${eur(q.base)}</s> ` : ''}${eur(q.price)}</dd>
+    ${q.lockerPrice ? `<dt>${t('locker')}</dt><dd>${eur(q.lockerPrice)}</dd>` : ''}
+    ${q.discount ? `<dt>${t('discount')}</dt><dd>− ${eur(q.discount)}</dd>` : ''}
+    <dt><strong>${t('total')}</strong></dt><dd style="font-size:20px">${eur(q.total)}</dd></dl>
+    <div class="card ice stack" style="padding:12px"><div class="row between"><strong>${t('energy_est')}</strong>${srcTag(en.source)}</div>
+      ${kind === 'wash' ? `<p class="num">${ic('drop').replace('<svg', '<svg style="width:16px;height:16px;vertical-align:-3px"')} ${nf(en.water, 0)} L · ${ic('bolt').replace('<svg', '<svg style="width:16px;height:16px;vertical-align:-3px"')} ${nf(en.kWh)} kWh · ${L('coût', 'cost')} ≈ ${eur(cost)}</p>`
+        : `<p class="num">${ic('bolt').replace('<svg', '<svg style="width:16px;height:16px;vertical-align:-3px"')} ${nf(en.low)} – ${nf(en.high)} kWh · ${L('coût', 'cost')} ≈ ${eur(cost)}</p><p class="small mute">${L(`Référence constructeur : ${nf(en.ref.kWh)} kWh en ${nf(en.ref.min)} min. La fourchette n'est pas une mesure.`, `Manufacturer reference: ${nf(en.ref.kWh)} kWh in ${nf(en.ref.min)} min. The range is not a measurement.`)}</p>`}
+      ${kind === 'wash' ? `<p class="small mute">${esc(L(M.note, M.note))}</p>` : ''}</div>
+    <p class="note"><strong>${t('advice')} :</strong> ${kind === 'wash' ? t('temp_' + o.temp) : esc(dryAdvice(m.model, o.min))}${kind === 'dry' ? ' ' + t('not_guarantee') : ''}</p>
+    <button class="btn full cta" data-act="start" data-arg="${kind}" ${o.method === 'wallet' && C.balance(st, me().id) < q.total ? 'disabled' : ''}>${q.total === 0 ? t('start_free') : t('pay_start') + ' · ' + eur(q.total)}</button></div>`;
+}
+
+/* ---------- Paiement test (Stripe simulé) ---------- */
+function stripeSheet(amount, onDone) {
+  openModal(`<div class="row between"><h2>${t('stripe_title')}</h2>${ic('shield').replace('<svg', '<svg style="width:22px;height:22px;color:var(--ice)"')}</div>
+    <div class="big num">${eur(amount)}</div><p class="small mute">${t('stripe_hint')}</p>
+    <form class="stack" id="stripeform"><label class="f">${t('card_number')}<input id="cnum" inputmode="numeric" autocomplete="off" placeholder="4242 4242 4242 4242"></label>
+    <div class="grid2"><label class="f">MM/AA<input value="12/30" autocomplete="off"></label><label class="f">CVC<input value="123" autocomplete="off"></label></div>
+    <button class="btn full">${t('pay', { a: eur(amount) })}</button><button type="button" class="btn sec full" data-act="closemodal">${t('cancel')}</button></form>`);
+  document.getElementById('stripeform').addEventListener('submit', (e) => { e.preventDefault(); const v = document.getElementById('cnum').value; closeModal(); onDone(v); });
+}
+function rechargeSheet() {
+  openModal(`<h2>${t('wallet_title')}</h2><p class="small mute">${t('fid_sub')}</p><div class="grid2">${[10, 20, 50, 100].map((a) => `<button class="chip opt" data-act="rechargeamt" data-arg="${a}"><span class="big">${eur(a)}</span></button>`).join('')}</div>
+    <p class="note">${t('webhook_wait')}</p><button class="btn sec full" data-act="closemodal">${t('cancel')}</button>`);
+}
+function doRecharge(a) {
+  const u = me(); const s = C.createCheckout(st, u.id, a, now()).session;
+  stripeSheet(a, (num) => {
+    const r = C.stripeConfirmTest(st, s.id, num, now()); save();
+    if (r.ok) { toast(t('recharge_ok', { a: eur(a) }) + (r.granted ? ' ' + t('reward_won') : '')); } else toast(t('recharge_fail'));
+    render();
+  });
+}
+function doStart(kind) {
+  const u = me(); const o = kind === 'wash' ? ui.wash : ui.dry;
+  const m = assign(kind === 'wash' ? 'washer' : 'dryer'); if (!m) return toast(t('none_free'));
+  const opts = kind === 'wash' ? { machineId: m.id, temp: o.temp, locker: o.locker, useFirstWash: o.first }
+    : { machineId: m.id, minutes: o.min, useDryReward: o.reward };
+  const q = kind === 'wash' ? C.quoteWash(st, u.id, opts) : C.quoteDry(st, u.id, opts);
+  const finish = (token) => {
+    const r = C.startCycle(st, u.id, kind, Object.assign({}, opts, { method: o.method, cardToken: token }), now());
+    save();
+    if (r.error) { toast(t('err_' + r.error)); if (r.error === 'machine_unavailable') o.machineId = null; render(); return; }
+    o.machineId = null;
+    toast(t('started', { m: r.cycle.machineId, t: hm(r.cycle.endAt) }) + (r.cycle.locker ? ' ' + t('locker_code', { n: r.cycle.locker.number, c: r.cycle.locker.code }) : ''));
+    notifyPush(t(kind === 'wash' ? 'n_wash_start' : 'n_dry_start', { machine: r.cycle.machineId }));
+    go('home');
+  };
+  if (q.total > 0 && o.method === 'card') stripeSheet(q.total, (num) => finish(num.replace(/\s/g, '') === '4242424242424242' ? 'tok_visa' : 'tok_declined'));
+  else finish(null);
+}
+
+/* ---------- Activité ---------- */
+function opsFor(u) {
+  const ops = [];
+  st.cycles.filter((c) => c.userId === u.id).forEach((c) => ops.push({ kind: c.type, at: c.startAt, c }));
+  st.walletTx.filter((x) => x.userId === u.id && (x.type === 'recharge' || x.type === 'refund')).forEach((x) => ops.push({ kind: x.type, at: x.at, x }));
+  st.rewards.filter((r) => r.userId === u.id).forEach((r) => ops.push({ kind: 'reward', at: r.at, r }));
+  return ops.sort((a, b) => b.at - a.at);
+}
+function opRow(o) {
+  if (o.c) {
+    const c = o.c;
+    return `<button class="li" data-act="cycle" data-arg="${c.id}"><span class="ic">${ic(c.type === 'wash' ? 'drop' : 'wind')}</span><span class="grow"><strong>${c.type === 'wash' ? t('wash') : t('dry')} · ${c.machineId}</strong>${c.temp ? ' · ' + c.temp + ' °C' : ''} · ${c.minutes} min${c.locker ? ' · ' + t('locker') : ''}<br>
+      <span class="small mute">${dt(c.startAt)} · ${t('method_' + c.method)} · ${t('status_' + c.status)} · ${c.type === 'wash' ? nf(c.energy.water, 0) + ' L · ' : ''}${nf(c.energy.kWh)} kWh</span></span><span class="num"><strong>${eur(c.paidTTC)}</strong></span></button>`;
+  }
+  if (o.x) return `<div class="li"><span class="ic">${ic(o.kind === 'refund' ? 'back' : 'wallet')}</span><span class="grow"><strong>${o.kind === 'refund' ? L('Remboursement', 'Refund') : t('recharge')}</strong><br><span class="small mute">${dt(o.at)} · ${o.kind === 'recharge' ? 'Stripe test' : t('wallet')}</span></span><span class="num" style="color:var(--ok)"><strong>+${eur(o.x.amount)}</strong></span></div>`;
+  return `<div class="li"><span class="ic">${ic('gift')}</span><span class="grow"><strong>${t('rw_' + o.r.type)}</strong><br><span class="small mute">${dt(o.at)} · ${o.r.reason === 'loyalty' ? t('fidelity') : o.r.reason.startsWith('referral') ? t('referral') : t('signup')}</span></span><span class="tag">${t('rw_' + o.r.status)}</span></div>`;
+}
+function activityView() {
+  const u = me();
+  const run = myRunning(u);
+  const pend = st.cycles.filter((c) => c.userId === u.id && c.reviewPending);
+  let body = '';
+  if (ui.actTab === 'run') {
+    const waiting = st.cycles.filter((c) => c.userId === u.id && c.status === 'done' && !c.collected);
+    body = (run.length ? run.map(runningCard).join('') : `<p class="empty">${t('no_run')}</p>`) +
+      waiting.map((c) => `<div class="card row between"><span><strong>${c.machineId}</strong> · ${t('done')}${c.locker ? '<br><span class="small mute">' + t('locker_code', { n: c.locker.number, c: c.locker.code }) + '</span>' : ''}</span><button class="btn sm" data-act="collect" data-arg="${c.id}">${t('collected')}</button></div>`).join('');
+  } else if (ui.actTab === 'hist') {
+    const F = { all: () => true, wash: (o) => o.kind === 'wash', dry: (o) => o.kind === 'dry', recharge: (o) => o.kind === 'recharge', reward: (o) => o.kind === 'reward', refund: (o) => o.kind === 'refund' || (o.c && o.c.status === 'refunded'), locker: (o) => o.c && o.c.locker };
+    const ops = opsFor(u).filter(F[ui.hist]);
+    body = `<div class="tabs">${['all', 'wash', 'dry', 'recharge', 'reward', 'refund', 'locker'].map((k) => `<button class="chip" aria-pressed="${ui.hist === k}" data-act="hist" data-arg="${k}">${k === 'all' ? t('all') : t('f_' + k)}</button>`).join('')}</div>
+      <div class="card list">${ops.length ? ops.slice(0, 80).map(opRow).join('') : `<p class="empty">${t('no_hist')}</p>`}</div>`;
+  } else {
+    body = pend.length ? `<div class="card list">${pend.map((c) => `<button class="li" data-act="review" data-arg="${c.id}"><span class="ic">${ic('star')}</span><span class="grow"><strong>${t('wash')} · ${c.machineId}</strong><br><span class="small mute">${dt(c.endAt)}</span></span>›</button>`).join('')}</div>` : `<p class="empty">${t('no_reviews')}</p>`;
+  }
+  return `${header()}<main><h1>${t('nav_activity')}</h1>
+    <div class="seg"><button aria-pressed="${ui.actTab === 'run'}" data-act="acttab" data-arg="run">${t('tab_run')}</button><button aria-pressed="${ui.actTab === 'hist'}" data-act="acttab" data-arg="hist">${t('tab_hist')}</button><button aria-pressed="${ui.actTab === 'rev'}" data-act="acttab" data-arg="rev">${t('tab_reviews')}${pend.length ? ' (' + pend.length + ')' : ''}</button></div>
+    ${body}</main>`;
+}
+function pairedDry(c) {
+  if (c.type !== 'wash') return null;
+  return st.cycles.find((d) => d.type === 'dry' && d.userId === c.userId && d.startAt >= c.startAt && d.startAt - c.endAt < 3 * 3600000 && d.status !== 'refunded') || null;
+}
+function bilanHtml(w, d) {
+  const kW = w.energy.kWh, kD = d ? d.energy.kWh : 0, tot = C.round2(kW + kD);
+  const cost = C.energyCost(st, tot, w.energy.water);
+  const cmp = C.domesticCompare(w.capacity, w.temp, w.energy);
+  const bar = (v, max, cls) => `<div class="meter ${cls || ''}"><i style="width:${max ? Math.max(3, v / max * 100) : 0}%"></i></div>`;
+  return `<div class="card ice stack"><h3>${t('full_cycle')}</h3><dl class="kv">
+    <dt>${t('water_wash')}</dt><dd>${nf(w.energy.water, 0)} L ${srcTag(w.energy.source)}</dd>
+    <dt>${t('elec_wash')}</dt><dd>${nf(kW)} kWh</dd>
+    <dt>${t('elec_dry')}</dt><dd>${d ? nf(kD) + ' kWh ' + srcTag('estimation') : '—'}</dd>
+    <dt><strong>${t('energy_total')}</strong></dt><dd>${nf(tot)} kWh</dd>
+    <dt>${t('energy_cost')}</dt><dd>${eur(cost)}</dd></dl>
+    ${bar(kW, tot)}${d ? bar(kD, tot, 'ice') : ''}<p class="small mute">${L('Vert : lavage · Bleu : séchage', 'Green: wash · Blue: dry')}</p></div>
+    <div class="card stack"><h3>${t('dom_title')}</h3>${cmp ? `<dl class="kv"><dt>${t('water')}</dt><dd>${cmp.dWater > 0 ? '+' : ''}${nf(cmp.dWater, 0)} L (${cmp.pWater > 0 ? '+' : ''}${cmp.pWater} %)</dd>
+      <dt>${t('elec')}</dt><dd>${cmp.dKWh > 0 ? '+' : ''}${nf(cmp.dKWh)} kWh (${cmp.pKWh > 0 ? '+' : ''}${cmp.pKWh} %)</dd></dl>
+      <p class="small">${cmp.dWater < 0 || cmp.dKWh < 0 ? L(`Économie potentielle par rapport à la référence domestique : ${cmp.dWater < 0 ? nf(-cmp.dWater, 0) + ' L d\'eau' : ''}${cmp.dWater < 0 && cmp.dKWh < 0 ? ' et ' : ''}${cmp.dKWh < 0 ? nf(-cmp.dKWh) + ' kWh' : ''}.`, `Potential saving versus the home reference: ${cmp.dWater < 0 ? nf(-cmp.dWater, 0) + ' L of water' : ''}${cmp.dWater < 0 && cmp.dKWh < 0 ? ' and ' : ''}${cmp.dKWh < 0 ? nf(-cmp.dKWh) + ' kWh' : ''}.`) : L('Pas d\'économie sur ce cycle par rapport à la référence domestique.', 'No saving on this cycle versus the home reference.')}</p>
+      <p class="small mute">${t('dom_hyp', { l: nf(cmp.loads), m: cmp.model })} ${L('Données domestiques : fiche constructeur (programme coton pleine charge). Les valeurs Colibri sont des estimations.', 'Home data: manufacturer sheet (cotton programme, full load). Colibri values are estimates.')}</p>` : `<p class="small mute">${t('dom_none')}</p>`}</div>`;
+}
+function cycleSheet(id) {
+  const c = st.cycles.find((x) => x.id === id); if (!c) return;
+  const M = C.MODELS[c.model];
+  const d = pairedDry(c);
+  openModal(`<h2>${t('cycle_detail')}</h2><dl class="kv">
+    <dt>${L('Date', 'Date')}</dt><dd>${dt(c.startAt)}</dd><dt>${L('Machine', 'Machine')}</dt><dd>${c.machineId} · ${M.name}</dd>
+    <dt>${t('capacity')}</dt><dd>${M.capLabel || c.capacity + ' kg'}</dd>
+    <dt>${L('Programme', 'Programme')}</dt><dd>${c.type === 'wash' ? c.temp + ' °C' : t('dry')}</dd><dt>${t('duration')}</dt><dd>${c.minutes} min</dd>
+    <dt>${t('price')}</dt><dd>${eur(c.priceTTC)}${c.lockerTTC ? ' + ' + eur(c.lockerTTC) : ''}${c.discount ? ' − ' + eur(c.discount) : ''}</dd>
+    <dt>${t('total')}</dt><dd>${eur(c.paidTTC)}</dd><dt>${t('payment')}</dt><dd>${t('method_' + c.method)}</dd><dt>${L('Statut', 'Status')}</dt><dd>${t('status_' + c.status)}</dd>
+    ${c.locker ? `<dt>${t('locker')}</dt><dd>n° ${c.locker.number} · ${c.locker.code}</dd>` : ''}</dl>
+    ${c.type === 'wash' ? bilanHtml(c, d) : `<div class="card ice"><dl class="kv"><dt>${t('elec_dry')}</dt><dd>${nf(c.energy.low || c.energy.kWh)} – ${nf(c.energy.high || c.energy.kWh)} kWh ${srcTag('estimation')}</dd><dt>${t('energy_cost')}</dt><dd>${eur(C.energyCost(st, c.energy.kWh, 0))}</dd></dl></div>`}
+    ${c.type === 'dry' && c.status === 'done' && !c.reviewId ? `<button class="btn sec full" data-act="review" data-arg="${c.id}">${t('give_review')}</button>` : ''}
+    <button class="btn sec full" data-act="closemodal">${t('close')}</button>`);
+}
+function reviewSheet(id) {
+  const c = st.cycles.find((x) => x.id === id); if (!c) return;
+  let stars = 0;
+  openModal(`<h2>${c.type === 'wash' ? t('review_q') : t('review_dry_q')}</h2><p class="small mute">${c.machineId} · ${dt(c.endAt)}</p>
+    <div><p class="small"><strong>${t('stars_req')}</strong></p><div class="stars" id="stars">${[1, 2, 3, 4, 5].map((i) => `<button type="button" data-s="${i}" aria-label="${i}/5">${ic('star')}</button>`).join('')}</div></div>
+    <label class="f">${t('comment_opt')}<textarea id="rcomment" maxlength="500"></textarea></label>
+    <button class="btn full" id="rsend" disabled>${t('send_review')}</button><button class="btn sec full" data-act="closemodal">${t('later')}</button>`);
+  const box = document.getElementById('stars'), send = document.getElementById('rsend');
+  box.addEventListener('click', (e) => { const b = e.target.closest('[data-s]'); if (!b) return; stars = +b.dataset.s; box.querySelectorAll('button').forEach((x) => x.classList.toggle('on', +x.dataset.s <= stars)); send.disabled = false; });
+  send.addEventListener('click', () => {
+    const r = C.addReview(st, me().id, id, stars, document.getElementById('rcomment').value, now()); save();
+    closeModal(); toast(r.error ? t('err_' + r.error) : t('thanks_review')); render();
+  });
+}
+
+/* ---------- Profil ---------- */
+function profileView() {
+  const u = me(); const step = st.settings.rewards.rechargeStep;
+  const prog = (u.rechargedTotal || 0) % step;
+  const rw = st.rewards.filter((r) => r.userId === u.id).sort((a, b) => b.at - a.at);
+  const refs = st.referrals.filter((r) => r.sponsorId === u.id).length;
+  const perm = typeof Notification !== 'undefined' ? Notification.permission : 'unsupported';
+  return `${header()}<main><h1>${t('profile')}</h1>
+    <div class="card stack"><div class="row between"><div><h2>${esc(u.name)}</h2><p class="small mute">${esc(u.email)}</p></div><span class="pill ${u.verified ? 'st-free' : 'st-busy'}">${u.verified ? t('verified') : t('not_verified')}</span></div>
+      ${u.verified ? '' : `<button class="btn sm sec" data-act="reverify">${t('verify')}</button>`}
+      <form class="row" data-form="name"><input id="pname" value="${esc(u.name)}" aria-label="${t('edit_name')}"><button class="btn sm">${t('save')}</button></form></div>
+    <div class="card stack"><div class="row between"><div><p class="small mute">${t('balance')}</p><div class="big num">${eur(C.balance(st, u.id))}</div></div><button class="btn ice" data-act="recharge">${t('recharge')}</button></div></div>
+    <div class="card stack"><h2>${t('fidelity')}</h2><p class="small mute">${t('fid_sub')}</p><div class="meter"><i style="width:${prog / step * 100}%"></i></div>
+      <p class="small">${t('fid_left', { a: eur(step - prog) })} · ${L('Total rechargé', 'Total topped up')} : ${eur(u.rechargedTotal || 0)}</p></div>
+    <div class="card"><h2>${t('rewards')}</h2><div class="list">${rw.length ? rw.map((r) => `<div class="li"><span class="ic">${ic('gift')}</span><span class="grow">${t('rw_' + r.type)}${r.value ? ' · ' + eur(r.value) : ''}<br><span class="small mute">${dshort(r.at)}</span></span><span class="tag">${t('rw_' + r.status)}</span></div>`).join('') : `<p class="empty">—</p>`}</div></div>
+    <div class="card stack"><h2>${t('referral')}</h2><p class="small mute">${t('ref_sub')}</p><div class="row between"><span class="big" style="font-size:24px;letter-spacing:.04em">${esc(u.refCode)}</span><button class="btn sm sec" data-act="copy" data-arg="${esc(u.refCode)}">${ic('copy').replace('<svg', '<svg style="width:16px;height:16px"')} ${t('copy')}</button></div><p class="small">${L('Filleuls', 'Referrals')} : ${refs}</p></div>
+    <div class="card stack"><h2>${t('notifications')}</h2><div class="row between"><span>${t('push')}</span>${perm === 'granted' ? `<span class="pill st-free">${t('push_on')}</span>` : perm === 'unsupported' ? `<span class="small mute">${t('push_off')}</span>` : `<button class="btn sm sec" data-act="push">${t('push_ask')}</button>`}</div></div>
+    <div class="card stack"><div class="row between"><span>${t('language')}</span><div class="seg" style="width:170px"><button aria-pressed="${lang() === 'fr'}" data-act="setlang" data-arg="fr">FR</button><button aria-pressed="${lang() === 'en'}" data-act="setlang" data-arg="en">EN</button></div></div>
+      <div class="row between"><span>${t('theme')}</span><div class="seg" style="width:220px">${['auto', 'light', 'dark'].map((x) => `<button aria-pressed="${(st.theme || 'auto') === x}" data-act="settheme" data-arg="${x}">${t('th_' + x)}</button>`).join('')}</div></div></div>
+    ${admin() ? `<button class="btn full" data-act="go" data-arg="admin">${ic('chart')} ${t('manager_space')}</button>` : ''}
+    <details class="card"><summary><strong>${t('simulated_list')}</strong></summary><ul class="small">
+      <li>${L('Paiements Stripe : parcours de test simulé dans la page, crédit du portefeuille uniquement par le « webhook » simulé.', 'Stripe payments: test flow simulated in the page, wallet credited only by the simulated webhook.')}</li>
+      <li>${L('Machines : statuts et temps simulés (mode démo accéléré ×' + st.settings.demoSpeed + '). Aucune machine n\'est pilotée.', 'Machines: simulated statuses and timing (demo speed ×' + st.settings.demoSpeed + '). No machine is controlled.')}</li>
+      <li>${L('Code nocturne : généré et vérifié par la logique « serveur » de la page ; le digicode n\'est pas connecté.', 'Night code: generated and checked by the page\'s "server" logic; the keypad is not connected.')}</li>
+      <li>${L('E-mails (vérification, mot de passe) : affichés à l\'écran au lieu d\'être envoyés.', 'Emails (verification, password): shown on screen instead of being sent.')}</li>
+      <li>${L('Données : enregistrées dans ce navigateur uniquement, sans base de données partagée.', 'Data: stored in this browser only, without a shared database.')}</li>
+      <li>${L('Consommations : données constructeur ou estimations, aucun compteur connecté.', 'Consumption: manufacturer data or estimates, no meter connected.')}</li></ul></details>
+    <button class="btn sec full" data-act="logout">${t('logout')}</button>
+    <button class="btn ghost full" data-act="resetdemo">${t('reset_demo')}</button></main>`;
+}
+
+/* ---------- Pages secondaires ---------- */
+function mapCard() {
+  const s = st.settings;
+  return `<div class="mapcard" aria-label="${L('Plan de situation', 'Location map')}"><svg viewBox="0 0 400 150" preserveAspectRatio="xMidYMid slice">
+    <rect width="400" height="150" fill="var(--iceS)"/><g stroke="var(--card)" stroke-linecap="round"><path d="M-10 95 L410 70" stroke-width="16"/><path d="M120 -10 L150 160" stroke-width="10"/><path d="M290 -10 L270 160" stroke-width="8"/><path d="M0 30 L400 20" stroke-width="6"/></g>
+    <g fill="var(--greenS)"><rect x="170" y="100" width="80" height="40" rx="8"/><rect x="20" y="105" width="80" height="35" rx="8"/><rect x="310" y="90" width="70" height="50" rx="8"/></g>
+    <text x="250" y="66" font-size="11" fill="var(--mute)" font-family="Figtree,sans-serif" transform="rotate(-3 250 66)">Av. / Rue Gabriel Péri</text>
+    <g transform="translate(205 52)"><path d="M0 26 C-12 12-14 4-14-2 a14 14 0 0 1 28 0 c0 6-2 14-14 28z" fill="var(--green)"/><circle cx="0" cy="-2" r="5" fill="var(--card)"/></g></svg></div>
+    <p><strong>${esc(s.name)}</strong><br>${esc(s.address.line1)}<br>${esc(s.address.zip)} ${esc(s.address.city)}, ${esc(s.address.country)}</p>
+    <div class="grid2"><a class="btn" href="${esc(s.mapsUrl)}" target="_blank" rel="noopener">${ic('map').replace('<svg', '<svg style="width:18px;height:18px"')} ${t('itinerary')}</a><button class="btn sec" data-act="copy" data-arg="${esc(s.address.line1 + ', ' + s.address.zip + ' ' + s.address.city)}">${t('copy_address')}</button></div>`;
+}
+function accessView() {
+  const u = me(), n = now(), a = C.getAccess(st, u.id, n);
+  return `${header('home')}<main><h1>${t('access_title')}</h1>
+    <div class="card stack"><div class="row between"><span class="pill st-free">${t('open247')}</span><span class="small mute">${L('Heure de Paris', 'Paris time')} ${hm(n)}${st.clockOffset ? ' · ' + L('heure simulée', 'simulated time') : ''}</span></div>
+      <dl class="kv"><dt>${t('current_slot')}</dt><dd>${a.mode === 'free' ? t('slot_free') : t('slot_code')}</dd></dl>
+      <p><strong>${a.mode === 'free' ? t('free_until') : t('secure_now')}</strong></p></div>
+    ${a.mode === 'code' ? `<div class="card green stack"><p>${t('your_code')}</p><div class="code" style="color:var(--onGreen)">${esc(a.code)}</div>
+      <p class="small" style="text-align:center">${t('valid_from', { a: dt(a.start), b: dt(a.end) })}</p>
+      <p style="text-align:center">${t('expires_in')} <strong class="num" data-until="${a.end}" data-reload="1">${left(a.end - n)}</strong></p>
+      <button class="btn full" data-act="copy" data-arg="${esc(a.code)}">${t('copy_code')}</button></div>
+      <p class="note">${t('code_sim')}</p>`
+      : `<div class="card soft stack"><p>${ic('key').replace('<svg', '<svg style="width:18px;height:18px;vertical-align:-3px"')} ${t('next_code')}</p><p class="small mute">${L('Fin de l\'accès libre dans', 'Free access ends in')} <span class="num" data-until="${a.until}" data-reload="1">${left(a.until - n)}</span></p></div>`}
+    <div class="card stack"><h2>${t('address')}</h2>${mapCard()}</div></main>`;
+}
+function infoView() {
+  const p = st.settings.pricing;
+  return `${header('home')}<main><h1>${t('info_title')}</h1>
+    <div class="card stack">${mapCard()}</div>
+    <div class="card stack"><h2>${t('hours')}</h2><p>${t('hours_txt')}</p></div>
+    <div class="card stack"><h2>${t('prices')}</h2><table><tbody>
+      ${[6, 10, 14].map((c) => `<tr><td>${t('wash')} ${c} kg</td><td class="r num">${eur(p.wash[c])}</td></tr>`).join('')}
+      <tr><td>${t('dry')} 9–11 kg</td><td class="r num">${eur(p.dry[11])} ${t('per15')}</td></tr><tr><td>${t('dry')} 14 kg</td><td class="r num">${eur(p.dry[14])} ${t('per15')}</td></tr>
+      <tr><td>${t('locker')} (24 h)</td><td class="r num">${eur(p.locker)}</td></tr></tbody></table><p class="small mute">${t('detergent')} ${L('Prix TTC.', 'Prices incl. VAT.')}</p></div>
+    <div class="card stack"><h2>${t('fleet')}</h2><p class="small">6 × Electrolux WH6-6 (6 kg) · 2 × Miele PW 6101 (10 kg) · 1 × Electrolux W4130H (14 kg)<br>4 × Electrolux TD6-11HP (9–11 kg) · 2 × Electrolux TD6-14 HP (14 kg)</p></div>
+    <div class="card stack"><h2>${t('help')}</h2><p class="small">${t('help_txt')}</p></div></main>`;
+}
+function adviceWashView() {
+  const q = ui.adviceQ.trim().toLowerCase();
+  const fab = FABRICS.filter((f) => !q || (f[lang()][0] + ' ' + f.kw + ' ' + f[lang()].join(' ')).toLowerCase().includes(q));
+  const temps = [30, 40, 60, 90].filter((x) => !q || (x + ' ' + t('temp_' + x)).toLowerCase().includes(q.replace('°c', '').trim()));
+  return `${header('home')}<main><h1>${t('advice_wash')}</h1>
+    <div class="searchbox"><input id="advq" type="search" value="${esc(ui.adviceQ)}" placeholder="${t('search_advice')}" aria-label="${t('search_advice')}"></div>
+    <p class="note">${t('label_note')}</p>
+    ${temps.length ? `<h2>${t('by_temp')}</h2><div class="grid2">${temps.map((x) => `<div class="card stack"><span class="big">${x} °C</span><p class="small">${t('temp_' + x)}</p></div>`).join('')}</div>` : ''}
+    <h2>${t('by_fabric')}</h2>${fab.length ? fab.map((f) => { const d = f[lang()]; return `<details class="card" ${ui.adviceOpen === f.k || q ? 'open' : ''}><summary><strong>${d[0]}</strong> <span class="small mute">· ${d[1]}</span></summary><dl class="kv" style="margin-top:10px">
+      <dt>${t('temp_adv')}</dt><dd>${d[1]}</dd><dt>${t('program')}</dt><dd>${d[2]}</dd><dt>${t('spin')}</dt><dd>${d[3]}</dd><dt>${t('dryer_ok')}</dt><dd>${d[5]}</dd></dl><p class="small" style="margin-top:8px"><strong>${t('care')} :</strong> ${d[4]}</p></details>`; }).join('') : `<p class="empty">—</p>`}</main>`;
+}
+function assistantResult() {
+  const a = ui.asst;
+  const qty = +a.qty;
+  let model = a.cap === '14' ? 'TD6-14HP' : a.cap === '11' ? 'TD6-11HP' : (a.textile === 'duvet' || qty > 10 ? 'TD6-14HP' : 'TD6-11HP');
+  // Base : tableau des durées recommandées du modèle
+  let base = model === 'TD6-11HP' ? (qty <= 3 ? 15 : qty <= 7 ? 30 : 45) : (qty <= 4 ? 15 : qty <= 8 ? 30 : 45);
+  const why = [];
+  if (a.textile === 'duvet') { base = 60; why.push(L('Couette ou duvet : durée maximale sur le grand modèle.', 'Duvet: maximum duration on the large model.')); }
+  if (a.textile === 'heavy') { base += 15; why.push(L('Textiles épais : +15 min.', 'Thick fabrics: +15 min.')); }
+  if (a.textile === 'light' && base > 15) { base -= 15; why.push(L('Textiles légers : −15 min.', 'Light fabrics: −15 min.')); }
+  if (a.spin === 'low') { base += 15; why.push(L('Essorage faible : le linge contient plus d\'eau, +15 min.', 'Low spin: more water left, +15 min.')); }
+  if (a.spin === 'high' && base > 15 && a.textile !== 'duvet') { base -= 15; why.push(L('Bon essorage : −15 min.', 'Good spin: −15 min.')); }
+  if (a.humid === 'soaked') { base += 15; why.push(L('Linge très mouillé : +15 min.', 'Very wet laundry: +15 min.')); }
+  if (a.humid === 'damp' && base > 15) { base -= 15; why.push(L('Linge juste humide : −15 min.', 'Just damp: −15 min.')); }
+  if (model === 'TD6-11HP' && qty > 11) { model = 'TD6-14HP'; why.push(L('Plus de 11 kg : le TD6-14 HP est plus adapté.', 'Over 11 kg: the TD6-14 HP fits better.')); }
+  const minutes = Math.min(60, Math.max(15, Math.round(base / 15) * 15));
+  const cap = C.MODELS[model].capacity;
+  if (!why.length) why.push(L('Durée tirée du tableau des durées recommandées pour cette charge.', 'Duration from the recommended table for this load.'));
+  return { model, minutes, cap, price: C.dryPrice(st, cap, minutes), energy: C.dryEnergy(model, minutes), why };
+}
+function adviceDryView() {
+  const a = ui.asst, r = assistantResult();
+  const sel = (k, opts) => `<div class="chips">${opts.map(([v, lab]) => `<button class="chip" aria-pressed="${String(a[k]) === String(v)}" data-act="asst" data-arg="${k}|${v}">${lab}</button>`).join('')}</div>`;
+  return `${header('home')}<main><h1>${t('dry_title')}</h1>
+    <div class="card green stack"><h2 style="color:inherit">${t('assistant')}</h2></div>
+    <div class="card stack"><h3>${t('a_qty')} : ${a.qty} kg</h3><input type="range" min="1" max="14" value="${a.qty}" data-act="asstqty" aria-label="${t('a_qty')}" style="min-height:0;padding:0;border:0;accent-color:var(--green)">
+      <h3>${t('a_cap')}</h3>${sel('cap', [['auto', t('a_auto')], ['11', '9–11 kg'], ['14', '14 kg']])}
+      <h3>${t('a_textile')}</h3>${sel('textile', [['light', t('t_light')], ['mixed', t('t_mixed')], ['heavy', t('t_heavy')], ['duvet', t('t_duvet')]])}
+      <h3>${t('a_spin')}</h3>${sel('spin', [['high', t('s_high')], ['mid', t('s_mid')], ['low', t('s_low')]])}
+      <h3>${t('a_humid')}</h3>${sel('humid', [['damp', t('h_damp')], ['wet', t('h_wet')], ['soaked', t('h_soaked')]])}</div>
+    <div class="card ice stack"><h2>${t('a_result')}</h2><dl class="kv"><dt>${L('Modèle', 'Model')}</dt><dd>${modelName(r.model)}</dd><dt>${t('duration')}</dt><dd>${r.minutes} min</dd><dt>${t('price')}</dt><dd>${eur(r.price)}</dd>
+      <dt>${t('energy_est')}</dt><dd>${nf(r.energy.low)} – ${nf(r.energy.high)} kWh</dd></dl>
+      <ul class="small" style="margin:0;padding-left:18px">${r.why.map((w) => `<li>${w}</li>`).join('')}</ul><p class="small mute">${t('not_guarantee')}</p>
+      <button class="btn full" data-act="choosedry">${t('choose_duration')}</button></div>
+    ${['TD6-11HP', 'TD6-14HP'].map((id) => { const M = C.MODELS[id], s = M.spec; return `<div class="card stack"><div class="row between"><h2>${M.name}</h2><span class="tag src-constructeur">${t('heatpump')}</span></div>
+      <dl class="kv"><dt>${t('nominal')}</dt><dd>${nf(s.nominal)} kg</dd><dt>${t('f22')}</dt><dd>≈ ${nf(s.f22)} kg</dd><dt>${t('drum')}</dt><dd>${s.drum} L</dd><dt>${t('ref_time')}</dt><dd>${nf(s.refMin)} min</dd><dt>${t('ref_kwh')}</dt><dd>${nf(s.refKWh)} kWh</dd></dl>
+      <h3>${t('durations')}</h3><table><tbody>${DRY_TABLE[id][lang()].map(([l, m]) => `<tr><td>${l}</td><td class="r num">${m} min</td></tr>`).join('')}</tbody></table></div>`; }).join('')}
+    <p class="note">${t('ref_disclaimer')}</p>
+    <div class="card"><h2>${t('tips')}</h2><div class="list">${TIPS[lang()].map(([h, p]) => `<div class="li" style="cursor:default"><span class="ic">${ic('leaf')}</span><span class="grow"><strong>${h}</strong><br><span class="small">${p}</span></span></div>`).join('')}</div></div>
+    <p class="note">${t('not_guarantee')}</p></main>`;
+}
+function impactView() {
+  const u = me();
+  const mine = st.cycles.filter((c) => c.userId === u.id && c.status !== 'refunded');
+  const lastW = mine.filter((c) => c.type === 'wash' && c.status === 'done').sort((a, b) => b.startAt - a.startAt)[0];
+  // 6 derniers mois
+  const months = []; const n = now(); const p = C.parisParts(n);
+  for (let i = 5; i >= 0; i--) { const d = new Date(Date.UTC(p.y, p.mo - 1 - i, 1)); months.push(d.toISOString().slice(0, 7)); }
+  const per = months.map((mk) => ({ mk, e: C.energyTotals(st, (c) => c.userId === u.id && C.parisMonthKey(c.startAt) === mk) }));
+  const maxK = Math.max(0.1, ...per.map((x) => x.e.kWh));
+  const all = C.energyTotals(st, (c) => c.userId === u.id);
+  return `${header('home')}<main><h1>${t('impact_title')}</h1>
+    <p class="note">${t('data_legend')}</p>
+    <div class="grid2"><div class="card ice"><p class="small mute">${t('water')} (${L('total', 'total')})</p><p class="big num">${nf(all.water, 0)} L</p></div><div class="card ice"><p class="small mute">${t('elec')} (${L('total', 'total')})</p><p class="big num">${nf(all.kWh, 1)} kWh</p></div></div>
+    <div class="card"><dl class="kv"><dt>${t('elec_wash')}</dt><dd>${nf(all.kWhWash)} kWh</dd><dt>${t('elec_dry')}</dt><dd>${nf(all.kWhDry)} kWh</dd><dt>${L('Nombre de cycles', 'Number of cycles')}</dt><dd>${all.cycles}</dd></dl></div>
+    ${lastW ? `<h2>${t('last_cycle')} · ${dshort(lastW.startAt)}</h2>${bilanHtml(lastW, pairedDry(lastW))}` : `<p class="empty">${t('no_cycle')}</p>`}
+    <div class="card stack"><h2>${t('impact_hist')}</h2><div class="bars">${per.map((x) => `<i style="height:${x.e.kWh / maxK * 100}%" title="${x.mk} : ${nf(x.e.kWh)} kWh"></i>`).join('')}</div>
+      <div class="row between small mute">${per.map((x) => `<span>${x.mk.slice(5)}</span>`).join('')}</div>
+      <table><thead><tr><th>${L('Mois', 'Month')}</th><th class="r">${t('cycles')}</th><th class="r">${t('water')}</th><th class="r">kWh</th></tr></thead><tbody>${per.slice().reverse().map((x) => `<tr><td>${x.mk}</td><td class="r num">${x.e.cycles}</td><td class="r num">${nf(x.e.water, 0)} L</td><td class="r num">${nf(x.e.kWh)}</td></tr>`).join('')}</tbody></table></div>
+    <div class="card stack"><h2>${L('Lavages récents', 'Recent washes')}</h2><table><thead><tr><th>${L('Date', 'Date')}</th><th>${L('Machine', 'Machine')}</th><th class="r">L</th><th class="r">kWh</th></tr></thead><tbody>
+      ${mine.sort((a, b) => b.startAt - a.startAt).slice(0, 10).map((c) => `<tr><td>${dshort(c.startAt)}</td><td>${c.machineId}${c.temp ? ' · ' + c.temp + '°' : ''}</td><td class="r num">${c.type === 'wash' ? nf(c.energy.water, 0) : '—'}</td><td class="r num">${nf(c.energy.kWh)}</td></tr>`).join('') || `<tr><td colspan="4" class="mute">—</td></tr>`}</tbody></table></div></main>`;
+}
+function notifsView() {
+  const u = me(); const list = st.notifications.filter((n) => n.userId === u.id).slice(0, 60);
+  return `${header('home')}<main><div class="row between"><h1>${t('notifs')}</h1>${list.some((n) => !n.read) ? `<button class="btn sm sec" data-act="readall">${t('mark_read')}</button>` : ''}</div>
+    <div class="card list">${list.length ? list.map((n) => `<div class="li" style="cursor:default"><span class="ic">${ic(n.type.includes('dry') ? 'wind' : n.type.includes('wash') ? 'drop' : n.type.includes('pay') ? 'card' : n.type.includes('refer') || n.type === 'reward' ? 'gift' : 'bell')}</span><span class="grow">${n.read ? '' : '<strong>'}${esc(t('n_' + n.type, { machine: n.data.machine || '', amount: n.data.amount != null ? eur(n.data.amount) : '', who: n.data.who || '' }))}${n.read ? '' : '</strong>'}<br><span class="small mute">${dt(n.at)}</span></span></div>`).join('') : `<p class="empty">${t('no_notifs')}</p>`}</div></main>`;
+}
+
+/* ---------- Espace gérant ---------- */
+function kpi(label, val, sub) { return `<div class="card"><p class="small mute">${label}</p><p class="big num" style="font-size:24px">${val}</p>${sub ? `<p class="small mute">${sub}</p>` : ''}</div>`; }
+function dailySeries(days, fn) {
+  const n = now(); const out = [];
+  for (let i = days - 1; i >= 0; i--) { const k = C.parisDayKey(n - i * 86400000); out.push({ k, v: fn(k) }); }
+  return out;
+}
+function barChart(series, fmt, alt) {
+  const max = Math.max(0.01, ...series.map((x) => x.v));
+  return `<div class="bars">${series.map((x) => `<i class="${alt ? 'alt' : ''}" style="height:${x.v / max * 100}%" title="${x.k} : ${fmt(x.v)}"></i>`).join('')}</div><div class="row between small mute"><span>${series[0].k.slice(5)}</span><span>${L('max', 'max')} ${fmt(max)}</span><span>${series[series.length - 1].k.slice(5)}</span></div>`;
+}
+function adminFin() {
+  const m = C.monthStats(st, now());
+  const byDay = {};
+  st.cycles.forEach((c) => { if (c.status === 'refunded') return; const k = C.parisDayKey(c.startAt); byDay[k] = (byDay[k] || 0) + c.paidTTC; });
+  const series = dailySeries(30, (k) => C.htFromTtc(st, byDay[k] || 0));
+  return `<div class="card green stack"><p>${L('Couverture du seuil de rentabilité', 'Break-even coverage')} · ${m.month}</p><div class="big num" style="font-size:44px">${nf(m.coverage, 1)} %</div>
+    <div class="meter" style="background:rgba(255,255,255,.2)"><i style="width:${Math.min(100, m.coverage)}%;background:var(--onGreen)"></i></div>
+    <dl class="kv" style="color:inherit"><dt style="color:inherit;opacity:.8">${L('CA HT réalisé', 'Revenue excl. VAT')}</dt><dd>${eur(m.caHT)}</dd><dt style="color:inherit;opacity:.8">${L('Seuil mensuel', 'Monthly break-even')}</dt><dd>${eur(st.settings.breakEvenHT)}</dd><dt style="color:inherit;opacity:.8">${L('Reste à atteindre', 'Still to reach')}</dt><dd>${eur(m.remainingHT)}</dd></dl>
+    <p class="small" style="opacity:.85">${L('Taux de couverture = CA HT du mois ÷ ', 'Coverage = monthly revenue excl. VAT ÷ ')}${nf(st.settings.breakEvenHT, 0)} × 100. ${L('TVA', 'VAT')} ${st.settings.pricing.vat} %.</p></div>
+    <div class="grid2">${kpi(L('Lavages', 'Washes'), m.washes)}${kpi(L('Séchages', 'Dries'), m.dries)}${kpi(L('Panier moyen TTC', 'Average basket'), eur(m.basket), L('par lavage, séchages et casiers compris', 'per wash, incl. dries and lockers'))}${kpi(L('Utilisateurs actifs', 'Active users'), m.activeUsers)}
+      ${kpi(L('Nouveaux inscrits', 'New sign-ups'), m.newUsers)}${kpi(L('Rechargements', 'Top-ups'), eur(m.rechargeTotal), m.rechargeCount + ' ' + L('opérations · hors CA', 'operations · not revenue'))}${kpi(L('Échec des paiements', 'Payment failures'), nf(m.failRate, 1) + ' %', m.payFailed + ' / ' + m.payCount)}${kpi(L('Ventes TTC', 'Sales incl. VAT'), eur(m.salesTTC))}</div>
+    <p class="note">${L('Le CA ne compte que les cycles consommés (lavage, séchage, casier), jamais les rechargements de portefeuille, pour éviter le double comptage. Les cycles offerts comptent pour 0 €.', 'Revenue only counts cycles used (wash, dry, locker), never wallet top-ups, to avoid double counting. Free cycles count as €0.')}</p>
+    <div class="card stack"><h3>${L('CA HT par jour (30 jours)', 'Daily revenue excl. VAT (30 days)')}</h3>${barChart(series, eur)}</div>
+    <p class="small mute">${L('Données de démonstration générées pour le prototype.', 'Demo data generated for the prototype.')}</p>`;
+}
+function adminMachines() {
+  const n = now(), week = n - 7 * 86400000, mk = C.parisMonthKey(n);
+  return `<div class="card scroll"><table><thead><tr><th>${L('Machine', 'Machine')}</th><th>${L('État', 'Status')}</th><th class="r">${L('Util. 7 j', 'Use 7 d')}</th><th class="r">${L('Cycles mois', 'Cycles mo.')}</th><th class="r">kWh</th><th></th></tr></thead><tbody>
+    ${st.machines.map((m) => {
+      const s = C.machineStatus(st, m, n);
+      const cyc = st.cycles.filter((c) => c.machineId === m.id && c.status !== 'refunded');
+      const busyMin = cyc.filter((c) => c.endAt > week && c.startAt < n).reduce((a, c) => a + (Math.min(c.endAt, n) - Math.max(c.startAt, week)) / 60000, 0);
+      const month = cyc.filter((c) => C.parisMonthKey(c.startAt) === mk);
+      const kWh = month.reduce((a, c) => a + c.energy.kWh, 0);
+      return `<tr><td><strong>${m.id}</strong><br><span class="small mute">${modelName(m.model)}</span></td><td><span class="pill st-${s.status}">${t('status_' + s.status)}</span></td>
+        <td class="r num">${nf(busyMin / (7 * 1440) * 100, 0)} %</td><td class="r num">${month.length}</td><td class="r num">${nf(kWh, 1)}</td>
+        <td><button class="btn sm ${m.hs ? '' : 'sec'}" data-act="togglehs" data-arg="${m.id}">${m.hs ? L('Remettre en service', 'Back in service') : L('Signaler HS', 'Report broken')}</button></td></tr>`;
+    }).join('')}</tbody></table></div>
+    <div class="card stack"><h3>${L('Maintenance', 'Maintenance')}</h3>${st.audit.filter((a) => /Machine/.test(a.what)).slice(0, 6).map((a) => `<p class="small">${dt(a.at)} · ${esc(a.what)}</p>`).join('') || '<p class="small mute">—</p>'}</div>
+    <p class="note">${L('Signaler une machine la retire immédiatement de la réservation côté clients. Le pilotage réel nécessitera l\'API du fabricant ou de la centrale de paiement.', 'Reporting a machine removes it from customer booking at once. Real control will require the manufacturer\'s or payment terminal\'s API.')}</p>`;
+}
+function adminClients() {
+  const q = ui.aSearch.trim().toLowerCase();
+  const users = st.users.filter((u) => u.role !== 'admin' && (!q || u.email.includes(q) || u.name.toLowerCase().includes(q))).slice(0, 30);
+  let detail = '';
+  if (ui.aUser) {
+    const u = C.findUser(st, ui.aUser);
+    if (u) {
+      const cyc = st.cycles.filter((c) => c.userId === u.id).sort((a, b) => b.startAt - a.startAt);
+      detail = `<div class="card stack"><div class="row between"><h2>${esc(u.name)}</h2><button class="btn sm sec" data-act="auser" data-arg="">${t('close')}</button></div><p class="small mute">${esc(u.email)} · ${L('inscrit le', 'joined')} ${dshort(u.createdAt)}</p>
+        <dl class="kv"><dt>${t('balance')}</dt><dd>${eur(C.balance(st, u.id))}</dd><dt>${L('Total rechargé', 'Total topped up')}</dt><dd>${eur(u.rechargedTotal || 0)}</dd><dt>${L('Cycles', 'Cycles')}</dt><dd>${cyc.length}</dd>
+        <dt>${t('rewards')}</dt><dd>${st.rewards.filter((r) => r.userId === u.id).length}</dd><dt>${t('referral')}</dt><dd>${u.refCode} · ${st.referrals.filter((r) => r.sponsorId === u.id).length}</dd></dl>
+        <div class="list">${cyc.slice(0, 8).map((c) => `<div class="li" style="cursor:default"><span class="grow small">${dt(c.startAt)} · ${c.machineId} · ${eur(c.paidTTC)} · ${t('status_' + c.status)}</span>${c.status !== 'refunded' && c.paidTTC > 0 ? `<button class="btn sm sec" data-act="refund" data-arg="${c.id}">${L('Rembourser', 'Refund')}</button>` : ''}</div>`).join('')}</div></div>`;
+    }
+  }
+  return `<input type="search" id="asearch" value="${esc(ui.aSearch)}" placeholder="${L('Rechercher un client (nom ou e-mail)', 'Search a customer (name or email)')}">${detail}
+    <div class="card list">${users.map((u) => `<button class="li" data-act="auser" data-arg="${u.id}"><span class="ic">${ic('user')}</span><span class="grow"><strong>${esc(u.name)}</strong><br><span class="small mute">${esc(u.email)}</span></span><span class="num">${eur(C.balance(st, u.id))}</span></button>`).join('') || '<p class="empty">—</p>'}</div>`;
+}
+function adminReviews() {
+  const rv = st.reviews.filter((r) => ui.rvMachine === 'all' || r.machineId === ui.rvMachine).sort((a, b) => b.at - a.at);
+  const avg = rv.length ? rv.reduce((s, r) => s + r.stars, 0) / rv.length : 0;
+  const dist = [5, 4, 3, 2, 1].map((s) => [s, rv.filter((r) => r.stars === s).length]);
+  return `<div class="tabs"><button class="chip" aria-pressed="${ui.rvMachine === 'all'}" data-act="rvm" data-arg="all">${t('all')}</button>${st.machines.map((m) => `<button class="chip" aria-pressed="${ui.rvMachine === m.id}" data-act="rvm" data-arg="${m.id}">${m.id}</button>`).join('')}</div>
+    <div class="grid2">${kpi(L('Note moyenne', 'Average rating'), nf(avg, 2) + ' / 5')}${kpi(L('Nombre d\'avis', 'Reviews'), rv.length)}</div>
+    <div class="card stack">${dist.map(([s, n]) => `<div class="row"><span class="num" style="width:34px">${s} ★</span><div class="meter grow" style="flex:1"><i style="width:${rv.length ? n / rv.length * 100 : 0}%;background:#E0A526"></i></div><span class="num small" style="width:34px;text-align:right">${n}</span></div>`).join('')}</div>
+    <div class="card list">${rv.filter((r) => r.comment).slice(0, 25).map((r) => `<div class="li" style="cursor:default"><span class="ic">${r.stars}★</span><span class="grow">${esc(r.comment)}<br><span class="small mute">${r.machineId} · ${dshort(r.at)}${C.findUser(st, r.userId) ? ' · ' + esc(C.findUser(st, r.userId).name) : ''}</span></span></div>`).join('') || '<p class="empty">—</p>'}</div>`;
+}
+function adminEnergy() {
+  const n = now(), mk = C.parisMonthKey(n);
+  const e = C.energyTotals(st, (c) => C.parisMonthKey(c.startAt) === mk);
+  const byDay = {};
+  st.cycles.forEach((c) => { if (c.status === 'refunded') return; const k = C.parisDayKey(c.startAt); byDay[k] = (byDay[k] || 0) + c.energy.kWh; });
+  let series;
+  if (ui.ePeriod === 'day') series = dailySeries(30, (k) => byDay[k] || 0);
+  else if (ui.ePeriod === 'week') { series = []; for (let w = 7; w >= 0; w--) { let s = 0; for (let d = 0; d < 7; d++) s += byDay[C.parisDayKey(n - (w * 7 + d) * 86400000)] || 0; series.push({ k: C.parisDayKey(n - w * 7 * 86400000), v: s }); } }
+  else { const p = C.parisParts(n); series = []; for (let i = 5; i >= 0; i--) { const key = new Date(Date.UTC(p.y, p.mo - 1 - i, 1)).toISOString().slice(0, 7); series.push({ k: key + '-01', v: Object.keys(byDay).filter((k) => k.startsWith(key)).reduce((s, k) => s + byDay[k], 0) }); } }
+  const ec = st.settings.energyCost;
+  return `<div class="grid2">${kpi(L('Eau (mois)', 'Water (month)'), nf(e.water / 1000, 1) + ' m³')}${kpi(L('Électricité (mois)', 'Electricity (month)'), nf(e.kWh, 0) + ' kWh', L('lavage', 'wash') + ' ' + nf(e.kWhWash, 0) + ' · ' + L('séchage', 'dry') + ' ' + nf(e.kWhDry, 0))}
+    ${kpi(L('Moyenne par cycle', 'Average per cycle'), nf(e.avgKWh) + ' kWh')}${kpi(L('Coût énergétique', 'Energy cost'), eur(e.cost), L('eau + électricité, estimation', 'water + electricity, estimate'))}</div>
+    <div class="card stack"><div class="row between wrap"><h3>${L('Électricité', 'Electricity')} (kWh)</h3><div class="seg" style="width:240px">${[['day', L('Jour', 'Day')], ['week', L('Semaine', 'Week')], ['month', L('Mois', 'Month')]].map(([k, l]) => `<button aria-pressed="${ui.ePeriod === k}" data-act="eperiod" data-arg="${k}">${l}</button>`).join('')}</div></div>${barChart(series, (v) => nf(v, 0) + ' kWh', true)}</div>
+    <div class="card scroll"><table><thead><tr><th>${L('Machine', 'Machine')}</th><th class="r">${t('cycles')}</th><th class="r">L</th><th class="r">kWh</th><th class="r">${L('Coût', 'Cost')}</th><th>${L('Source', 'Source')}</th></tr></thead><tbody>
+      ${st.machines.map((m) => { const x = e.byMachine[m.id] || { cycles: 0, water: 0, kWh: 0, cost: 0 }; return `<tr><td>${m.id}<br><span class="small mute">${modelName(m.model)}</span></td><td class="r num">${x.cycles}</td><td class="r num">${m.kind === 'washer' ? nf(x.water, 0) : '—'}</td><td class="r num">${nf(x.kWh, 1)}</td><td class="r num">${eur(x.cost)}</td><td>${srcTag(C.MODELS[m.model].source)}</td></tr>`; }).join('')}</tbody></table></div>
+    <div class="card stack"><h3>${L('Sources des données', 'Data sources')}</h3>${Object.entries(C.MODELS).map(([k, M]) => `<p class="small"><strong>${M.name}</strong> ${srcTag(M.source)}<br>${esc(M.note)}</p>`).join('')}
+      <p class="small"><span class="tag">${t('src_mesure')}</span> ${L('Aucune pour l\'instant : prévoir des compteurs d\'eau et d\'électricité connectés.', 'None yet: plan connected water and electricity meters.')}</p></div>
+    <form class="card stack" data-form="energy"><h3>${L('Hypothèses de coût (configurables)', 'Cost assumptions (editable)')}</h3>
+      <div class="grid2"><label class="f">€ / kWh<input id="eprice" type="number" step="0.01" min="0" value="${ec.elecPerKWh}"></label><label class="f">€ / m³ ${L('d\'eau', 'water')}<input id="wprice" type="number" step="0.01" min="0" value="${ec.waterPerM3}"></label></div>
+      <h3>${L('Facteurs par température (énergie)', 'Temperature factors (energy)')}</h3><div class="grid2">${[30, 40, 60, 90].map((x) => `<label class="f">${x} °C<input id="tf${x}" type="number" step="0.05" min="0.1" max="3" value="${st.settings.tempFactors[x].energy}"></label>`).join('')}</div>
+      <button class="btn">${t('save')}</button></form>`;
+}
+function adminAccess() {
+  const n = now(), w = C.accessWindow(n);
+  const cur = w.mode === 'code' ? C.getAccess(st, me().id, n) : null;
+  const hist = Object.values(st.accessCodes).sort((a, b) => b.start - a.start).slice(0, 8);
+  return `<div class="card ${w.mode === 'code' ? 'green' : ''} stack"><p>${L('Heure de Paris', 'Paris time')} : <strong>${dt(n)}</strong>${st.clockOffset ? ' <span class="tag">' + L('heure simulée', 'simulated time') + '</span>' : ''}</p>
+      <p><strong>${w.mode === 'free' ? t('slot_free') : t('slot_code')}</strong></p>
+      ${cur ? `<div class="code" style="color:var(--onGreen)">${cur.code}</div><p class="small">${t('valid_from', { a: dt(cur.start), b: dt(cur.end) })} · ${t('expires_in')} <span class="num" data-until="${cur.end}">${left(cur.end - n)}</span></p>` : `<p class="small">${L('Aucun code actif en journée. Le code de la nuit est généré automatiquement à 22h00.', 'No active code during the day. Tonight\'s code is generated automatically at 10:00 pm.')}</p>`}
+      <div class="grid2"><button class="btn ${w.mode === 'code' ? '' : 'sec'}" data-act="regen">${L('Générer un nouveau code', 'Generate a new code')}</button><button class="btn ${w.mode === 'code' ? '' : 'sec'}" data-act="revoke" ${w.mode === 'code' ? '' : 'disabled'}>${L('Révoquer le code', 'Revoke code')}</button></div></div>
+    <form class="card stack" data-form="checkcode"><h3>${L('Tester un code à la porte (simulation)', 'Test a code at the door (simulation)')}</h3><div class="row"><input id="ccode" inputmode="numeric" placeholder="123456"><button class="btn">${L('Tester', 'Test')}</button></div></form>
+    <div class="card stack"><h3>${L('Horloge de démonstration', 'Demo clock')}</h3><p class="small mute">${L('Pour tester les transitions horaires sans attendre la nuit.', 'To test time transitions without waiting for the night.')}</p>
+      <div class="chips">${['21:59', '22:00', '00:00', '06:59', '07:00'].map((h) => `<button class="chip" data-act="clock" data-arg="${h}">${h}</button>`).join('')}<button class="chip" data-act="clock" data-arg="real">${L('Heure réelle', 'Real time')}</button></div></div>
+    <div class="card scroll"><h3>${L('Historique des renouvellements', 'Renewal history')}</h3><table><thead><tr><th>${L('Nuit', 'Night')}</th><th>${L('Validité', 'Validity')}</th><th>${L('Codes', 'Codes')}</th></tr></thead><tbody>
+      ${hist.map((r) => `<tr><td>${r.nightKey}</td><td class="small">${hm(r.start)} → ${hm(r.end)}${r.end - r.start !== 9 * 3600000 ? ' (' + (r.end - r.start) / 3600000 + ' h)' : ''}</td><td class="small">${r.codes.map((c) => `${c.code} ${c.revoked ? '<span class="tag">' + L('révoqué', 'revoked') + '</span>' : '<span class="tag src-constructeur">' + L('actif', 'active') + '</span>'} · ${c.by}`).join('<br>')}</td></tr>`).join('') || '<tr><td colspan="3" class="mute">—</td></tr>'}</tbody></table></div>
+    <div class="card stack"><h3>${L('Journal des tentatives', 'Attempt log')}</h3>${st.accessLogs.slice(0, 8).map((l) => `<p class="small">${dt(l.at)} · ${l.ok ? '✓ ' + L('accepté', 'accepted') : '✗ ' + L('refusé', 'refused')}</p>`).join('') || '<p class="small mute">—</p>'}</div>
+    <div class="card soft stack"><h3>${L('Accès de secours (gérants)', 'Emergency access (managers)')}</h3><p class="small">${L('Procédure prévue : clé physique conservée par les gérants, numéro d\'astreinte affiché à l\'entrée, et code maître du digicode à configurer à l\'installation. Rien de tout cela n\'est actif dans le prototype.', 'Planned procedure: physical key held by managers, on-call number displayed at the entrance, and keypad master code to set at installation. None of this is active in the prototype.')}</p></div>`;
+}
+function adminCommercial() {
+  const s = st.settings, p = s.pricing;
+  return `<form class="card stack" data-form="pricing"><h3>${L('Tarifs TTC', 'Prices incl. VAT')}</h3><div class="grid2">
+      ${[6, 10, 14].map((c) => `<label class="f">${t('wash')} ${c} kg<input id="pw${c}" type="number" step="0.1" min="0" value="${p.wash[c]}"></label>`).join('')}
+      <label class="f">${t('dry')} 9–11 kg / 15 min<input id="pd11" type="number" step="0.1" min="0" value="${p.dry[11]}"></label><label class="f">${t('dry')} 14 kg / 15 min<input id="pd14" type="number" step="0.1" min="0" value="${p.dry[14]}"></label>
+      <label class="f">${t('locker')}<input id="plk" type="number" step="0.1" min="0" value="${p.locker}"></label><label class="f">${L('TVA (%)', 'VAT (%)')}<input id="pvat" type="number" step="0.1" min="0" value="${p.vat}"></label>
+      <label class="f">${L('Seuil mensuel HT (€)', 'Monthly break-even (€)')}<input id="pbe" type="number" step="10" min="0" value="${s.breakEvenHT}"></label></div><button class="btn">${t('save')}</button></form>
+    <form class="card stack" data-form="rewards"><h3>${L('Récompenses et parrainage', 'Rewards and referral')}</h3><div class="grid2"><label class="f">${L('Palier de recharge (€)', 'Top-up step (€)')}<input id="rstep" type="number" min="10" step="10" value="${s.rewards.rechargeStep}"></label><label class="f">${L('Valeur du séchage offert (€)', 'Free dry value (€)')}<input id="rval" type="number" step="0.5" min="0" value="${s.rewards.dryValue}"></label></div><button class="btn">${t('save')}</button></form>
+    <div class="card stack"><h3>${L('Promotions', 'Offers')}</h3>${(s.promos || []).map((pr) => `<div class="row between"><span>${esc(pr.label)} · −${pr.percent} % · ${pr.target}</span><button class="btn sm ${pr.active ? '' : 'sec'}" data-act="togglepromo" data-arg="${pr.id}">${pr.active ? L('Active', 'Active') : L('Inactive', 'Inactive')}</button></div>`).join('') || '<p class="small mute">—</p>'}
+      <form class="stack" data-form="promo"><div class="grid2"><label class="f">${L('Nom', 'Name')}<input id="prl" placeholder="${L('Rentrée étudiante', 'Back to school')}"></label><label class="f">%<input id="prp" type="number" min="1" max="50" value="20"></label></div>
+      <label class="f">${L('Appliquée à', 'Applies to')}<select id="prt"><option value="wash">${t('wash')}</option><option value="dry">${t('dry')}</option><option value="all">${t('all')}</option></select></label><button class="btn sec">${L('Créer la promotion', 'Create offer')}</button></form></div>
+    <form class="card stack" data-form="place"><h3>${L('Établissement', 'Laundry details')}</h3><label class="f">${L('Adresse', 'Address')}<input id="sad" value="${esc(s.address.line1)}"></label><div class="grid2"><label class="f">${L('Code postal', 'Postcode')}<input id="szip" value="${esc(s.address.zip)}"></label><label class="f">${L('Ville', 'City')}<input id="scity" value="${esc(s.address.city)}"></label></div>
+      <label class="f">${L('Vitesse du mode démo (×)', 'Demo speed (×)')}<input id="sspeed" type="number" min="1" max="600" value="${s.demoSpeed}"></label><button class="btn">${t('save')}</button></form>`;
+}
+function adminJournal() { return `<div class="card list">${st.audit.slice(0, 60).map((a) => `<div class="li" style="cursor:default"><span class="grow small">${dt(a.at)}<br>${esc(a.what)}</span></div>`).join('') || '<p class="empty">—</p>'}</div>`; }
+function runSelfTests() {
+  const out = []; const ok = (c, l) => out.push([!!c, l]);
+  const at = (y, mo, d, h, mi) => C.parisToUtc(y, mo, d, h, mi);
+  const p = C.parisParts(now()); const y = p.y, mo = p.mo, d = p.d;
+  ok(C.accessWindow(at(y, mo, d, 21, 59)).mode === 'free', '21h59 : accès libre');
+  ok(C.accessWindow(at(y, mo, d, 22, 0)).mode === 'code', '22h00 : code obligatoire');
+  ok(C.accessWindow(at(y, mo, d + 1, 0, 0)).mode === 'code', '00h00 : code toujours valide');
+  ok(C.accessWindow(at(y, mo, d + 1, 6, 59)).mode === 'code', '06h59 : code toujours valide');
+  ok(C.accessWindow(at(y, mo, d + 1, 7, 0)).mode === 'free', '07h00 : accès libre');
+  ok((C.accessWindow(at(2027, 3, 28, 3, 30)).end - C.accessWindow(at(2027, 3, 28, 3, 30)).start) === 8 * 3600000, 'Passage à l\'heure d\'été : nuit de 8 h');
+  ok((C.accessWindow(at(2027, 10, 31, 1, 0)).end - C.accessWindow(at(2027, 10, 31, 1, 0)).start) === 10 * 3600000, 'Passage à l\'heure d\'hiver : nuit de 10 h');
+  const s2 = C.seed(at(2027, 9, 15, 23, 0)); const u = s2.users.find((x) => x.email === 'etudiant@demo.fr'); const t0 = at(2027, 9, 15, 12, 0);
+  const c1 = C.getAccess(s2, u.id, at(2027, 9, 15, 23, 0)).code; const c2 = C.getAccess(s2, u.id, at(2027, 9, 16, 22, 30)).code;
+  ok(c1 !== c2 && !C.validateCode(s2, c1, at(2027, 9, 16, 23, 0)).ok, 'Ancien code refusé la nuit suivante');
+  const r = C.startCycle(s2, u.id, 'wash', { machineId: 'L1', temp: 40, useFirstWash: true, method: 'wallet' }, t0);
+  ok(r.cycle && r.cycle.paidTTC === 0, 'Premier lavage offert');
+  ok(C.startCycle(s2, u.id, 'wash', { machineId: 'L1', temp: 40, method: 'wallet' }, t0).error === 'machine_unavailable', 'Pas de double réservation');
+  C.tick(s2, r.cycle.endAt + 1); ok(r.cycle.reviewPending, 'Fin de cycle : avis demandé');
+  ok(C.addReview(s2, u.id, r.cycle.id, 0, '', t0).error === 'stars', 'Note obligatoire');
+  const cs = C.createCheckout(s2, u.id, 100, t0).session; C.stripeConfirmTest(s2, cs.id, '4242424242424242', t0);
+  ok(u.rechargeRewards === 1 && C.availableRewards(s2, u.id, 'dryFree').length === 1, 'Récompense des 100 € attribuée une fois');
+  const n1 = C.signup(s2, { email: 'test-filleul@demo.fr', password: 'abcdefgh', refCode: u.refCode }, t0).user;
+  ok(n1 && C.availableRewards(s2, n1.id, 'dryFree').length === 1, 'Parrainage : séchage offert au filleul');
+  const e = C.washEnergy(s2, 'W4130H', 60); ok(e.kWh === 0.85 && e.water === 108, 'Énergie lavage W4130H 60 °C');
+  ok(C.dryEnergy('TD6-14HP', 35.2).high === 2.05, 'Énergie séchage TD6-14 HP (référence)');
+  const ms = C.monthStats(s2, t0); ok(Math.abs(ms.coverage - Math.round(ms.caHT / 9660 * 1000) / 10) < 0.01, 'Couverture = CA HT ÷ 9 660');
+  return out;
+}
+function adminTests() {
+  return `<button class="btn full" data-act="runtests">${L('Lancer les tests', 'Run tests')}</button>${ui.testOut ? `<div class="card list">${ui.testOut.map(([o, l]) => `<div class="li" style="cursor:default"><span class="pill ${o ? 'st-free' : 'st-hs'}">${o ? 'OK' : L('Échec', 'Fail')}</span><span class="grow small">${l}</span></div>`).join('')}</div>
+    <p class="small">${ui.testOut.filter((x) => x[0]).length} / ${ui.testOut.length} ${L('tests réussis', 'tests passed')}</p>` : ''}
+    <p class="note">${L('Les tests tournent sur une copie des données : votre démo n\'est pas modifiée.', 'Tests run on a copy of the data: your demo is not changed.')}</p>`;
+}
+function adminView() {
+  if (!admin()) return homeView();
+  const tabs = [['fin', L('Finances', 'Finance')], ['machines', L('Machines', 'Machines')], ['clients', L('Clients', 'Customers')], ['reviews', L('Avis', 'Reviews')], ['energy', L('Énergie', 'Energy')], ['access', L('Accès', 'Access')], ['commercial', L('Commercial', 'Sales')], ['journal', L('Journal', 'Log')], ['tests', 'Tests']];
+  const body = { fin: adminFin, machines: adminMachines, clients: adminClients, reviews: adminReviews, energy: adminEnergy, access: adminAccess, commercial: adminCommercial, journal: adminJournal, tests: adminTests }[ui.admin]();
+  return `${header('profile')}<main><h1>${t('manager_space')}</h1><div class="tabs">${tabs.map(([k, l]) => `<button class="chip" aria-pressed="${ui.admin === k}" data-act="atab" data-arg="${k}">${l}</button>`).join('')}</div>${body}</main>`;
+}
+
+/* ---------- Rendu ---------- */
+function render() {
+  applyTheme();
+  const app = document.getElementById('app');
+  if (!me()) { app.innerHTML = authView(); return; }
+  const V = { home: homeView, machines: machinesView, wash: washView, activity: activityView, profile: profileView, 'advice-wash': adviceWashView, 'advice-dry': adviceDryView, impact: impactView, access: accessView, info: infoView, notifs: notifsView, admin: adminView }[ui.route] || homeView;
+  app.innerHTML = V() + `<p class="proto">${t('proto')}</p>` + nav();
+  if (ui.route === 'notifs') { const u = me(); st.notifications.forEach((n) => { if (n.userId === u.id) n.seen = true; }); }
+}
+function notifyPush(msg) {
+  try { if (typeof Notification !== 'undefined' && Notification.permission === 'granted') new Notification('Laverie Colibri', { body: msg }); } catch (e) { /* ignore */ }
+}
+function setClock(h) {
+  if (h === 'real') { st.clockOffset = 0; return; }
+  const [hh, mm] = h.split(':').map(Number);
+  const p = C.parisParts(Date.now());
+  // 21:59 et 22:00 : ce soir ; 00:00, 06:59 et 07:00 : la nuit qui suit
+  const day = hh < 12 ? p.d + 1 : p.d;
+  st.clockOffset = C.parisToUtc(p.y, p.mo, day, hh, mm) - Date.now();
+}
+
+/* ---------- Événements ---------- */
+const actions = {
+  go: (a) => go(a), auth: (a) => { ui.authTab = a; ui.resetSim = null; render(); }, lang: () => { st.lang = lang() === 'fr' ? 'en' : 'fr'; save(); render(); },
+  demo: (a) => { const u = C.login(st, a === 'admin' ? 'gerant@laveriecolibri.fr' : 'etudiant@demo.fr', a === 'admin' ? 'colibri2027' : 'demo1234').user; if (u) { st.session = u.id; save(); go(a === 'admin' ? 'admin' : 'home'); } },
+  verify: () => { const r = C.verifyEmail(st, ui.pendingVerify, document.getElementById('vcode').value); if (r.error) return toast(t('err_' + r.error)); st.session = ui.pendingVerify; ui.pendingVerify = null; save(); toast(t('welcome')); go('home'); },
+  reverify: () => { ui.pendingVerify = me().id; st.session = null; render(); },
+  mkind: (a) => { ui.mKind = a; ui.mCap = 'all'; render(); }, mcap: (a) => { ui.mCap = a; render(); },
+  pickmachine: (a) => { const m = st.machines.find((x) => x.id === a); if (C.machineStatus(st, m, now()).status !== 'free') return toast(t('status_' + C.machineStatus(st, m, now()).status)); if (m.kind === 'washer') { ui.washKind = 'wash'; ui.wash.cap = m.capacity; ui.wash.machineId = m.id; } else { ui.washKind = 'dry'; ui.dry.cap = m.capacity; ui.dry.machineId = m.id; } go('wash'); },
+  wkind: (a) => { ui.washKind = a; render(); }, wcap: (a) => { ui.wash.cap = +a; ui.wash.machineId = null; render(); }, wtemp: (a) => { ui.wash.temp = +a; render(); },
+  dcap: (a) => { ui.dry.cap = +a; ui.dry.machineId = null; render(); }, dmin: (a) => { ui.dry.min = +a; render(); },
+  method: (a) => { (ui.washKind === 'wash' ? ui.wash : ui.dry).method = a; render(); },
+  start: (a) => doStart(a), recharge: () => rechargeSheet(), rechargeamt: (a) => { closeModal(); doRecharge(+a); }, closemodal: () => closeModal(),
+  acttab: (a) => { ui.actTab = a; render(); }, hist: (a) => { ui.hist = a; render(); }, cycle: (a) => cycleSheet(a), review: (a) => { closeModal(); reviewSheet(a); },
+  collect: (a) => { const c = st.cycles.find((x) => x.id === a && x.userId === me().id); if (c) c.collected = true; save(); render(); },
+  copy: (a) => copyText(a), setlang: (a) => { st.lang = a; save(); render(); }, settheme: (a) => { st.theme = a; save(); render(); },
+  push: async () => { try { const p = await Notification.requestPermission(); toast(p === 'granted' ? t('push_on') : t('push_off')); } catch (e) { toast(t('push_off')); } render(); },
+  logout: () => { st.session = null; save(); ui.route = 'home'; render(); },
+  resetdemo: () => openModal(`<h2>${t('reset_demo')}</h2><p>${t('reset_confirm')}</p><button class="btn danger full" data-act="resetyes">${t('reset_demo')}</button><button class="btn sec full" data-act="closemodal">${t('cancel')}</button>`),
+  resetyes: () => { const l = st.lang; st = C.seed(Date.now()); st.lang = l; save(); closeModal(); ui.route = 'home'; render(); },
+  readall: () => { const u = me(); st.notifications.forEach((n) => { if (n.userId === u.id) n.read = true; }); save(); render(); },
+  asst: (a) => { const [k, v] = a.split('|'); ui.asst[k] = v; render(); },
+  choosedry: () => { const r = assistantResult(); ui.washKind = 'dry'; ui.dry.cap = r.cap; ui.dry.min = r.minutes; ui.dry.machineId = null; go('wash'); },
+  atab: (a) => { ui.admin = a; render(); }, auser: (a) => { ui.aUser = a || null; render(); }, rvm: (a) => { ui.rvMachine = a; render(); }, eperiod: (a) => { ui.ePeriod = a; render(); },
+  togglehs: (a) => { const m = st.machines.find((x) => x.id === a); C.adminSetMachine(st, me().id, a, !m.hs, now()); save(); render(); },
+  refund: (a) => { const r = C.refundCycle(st, me().id, a, now()); save(); toast(r.error ? r.error : L('Remboursement effectué sur le portefeuille.', 'Refund credited to the wallet.')); render(); },
+  regen: () => { const r = C.adminRegenerate(st, me().id, now()); save(); toast(L('Nouveau code généré pour la nuit du ', 'New code generated for the night of ') + r.nightKey); render(); },
+  revoke: () => { C.adminRevoke(st, me().id, now()); save(); toast(L('Code révoqué. Un nouveau code sera généré à la prochaine demande.', 'Code revoked. A new one will be generated on next request.')); render(); },
+  clock: (a) => { setClock(a); save(); render(); }, togglepromo: (a) => { C.adminTogglePromo(st, me().id, a, now()); save(); render(); },
+  runtests: () => { ui.testOut = runSelfTests(); render(); }
+};
+document.addEventListener('click', (e) => {
+  const el = e.target.closest('[data-act]'); if (!el || el.tagName === 'INPUT') return;
+  const f = actions[el.dataset.act]; if (!f) return; e.preventDefault(); f(el.dataset.arg);
+});
+document.addEventListener('change', (e) => {
+  const el = e.target; const a = el.dataset && el.dataset.act;
+  if (a === 'wlocker') { ui.wash.locker = el.checked; render(); } else if (a === 'wfirst') { ui.wash.first = el.checked; render(); } else if (a === 'dreward') { ui.dry.reward = el.checked; render(); } else if (a === 'asstqty') { ui.asst.qty = +el.value; render(); }
+});
+document.addEventListener('input', (e) => {
+  const el = e.target;
+  if (el.id === 'advq') { ui.adviceQ = el.value; render(); const n = document.getElementById('advq'); n.focus(); n.setSelectionRange(n.value.length, n.value.length); }
+  if (el.id === 'asearch') { ui.aSearch = el.value; render(); const n = document.getElementById('asearch'); n.focus(); n.setSelectionRange(n.value.length, n.value.length); }
+  if (el.dataset && el.dataset.act === 'asstqty') { ui.asst.qty = +el.value; const h = el.previousElementSibling; if (h) h.textContent = t('a_qty') + ' : ' + el.value + ' kg'; }
+});
+const v = (id) => (document.getElementById(id) || {}).value;
+const forms = {
+  login: () => { const r = C.login(st, v('lemail'), v('lpw')); if (r.error) return toast(t('err_' + r.error)); if (!r.user.verified) { ui.pendingVerify = r.user.id; return render(); } st.session = r.user.id; save(); go(r.user.role === 'admin' ? 'admin' : 'home'); },
+  signup: () => {
+    if (!document.getElementById('sconsent').checked) return toast(t('err_consent'));
+    const r = C.signup(st, { email: v('semail'), password: v('spw'), name: v('sname'), refCode: v('sref') }, now());
+    if (r.error) return toast(t('err_' + r.error));
+    save(); ui.pendingVerify = r.user.id; render();
+  },
+  forgot: () => {
+    if (!ui.resetSim) { ui.resetEmail = v('femail'); const r = C.requestReset(st, ui.resetEmail); ui.resetSim = r.simulatedCode || '— (' + L('aucun compte', 'no account') + ')'; return render(); }
+    const r = C.resetPassword(st, ui.resetEmail, v('fcode'), v('fpw')); if (r.error) return toast(t('err_' + r.error));
+    save(); ui.resetSim = null; ui.authTab = 'login'; toast(t('pw_changed')); render();
+  },
+  name: () => { const u = me(); u.name = String(v('pname') || u.name).trim().slice(0, 40) || u.name; save(); toast(t('saved')); render(); },
+  energy: () => {
+    const id = me().id, n = now();
+    C.adminUpdate(st, id, 'energyCost.elecPerKWh', Math.max(0, +v('eprice')), n); C.adminUpdate(st, id, 'energyCost.waterPerM3', Math.max(0, +v('wprice')), n);
+    [30, 40, 60, 90].forEach((x) => C.adminUpdate(st, id, 'tempFactors.' + x + '.energy', Math.min(3, Math.max(0.1, +v('tf' + x))), n));
+    save(); toast(t('saved')); render();
+  },
+  pricing: () => {
+    const id = me().id, n = now(), num = (x) => Math.max(0, Math.round(+v(x) * 100) / 100);
+    [6, 10, 14].forEach((c) => C.adminUpdate(st, id, 'pricing.wash.' + c, num('pw' + c), n));
+    C.adminUpdate(st, id, 'pricing.dry.11', num('pd11'), n); C.adminUpdate(st, id, 'pricing.dry.14', num('pd14'), n); C.adminUpdate(st, id, 'pricing.locker', num('plk'), n);
+    C.adminUpdate(st, id, 'pricing.vat', num('pvat'), n); C.adminUpdate(st, id, 'breakEvenHT', num('pbe'), n); save(); toast(t('saved')); render();
+  },
+  rewards: () => { const id = me().id, n = now(); C.adminUpdate(st, id, 'rewards.rechargeStep', Math.max(10, +v('rstep')), n); C.adminUpdate(st, id, 'rewards.dryValue', Math.max(0, +v('rval')), n); save(); toast(t('saved')); render(); },
+  promo: () => { const r = C.adminAddPromo(st, me().id, { label: v('prl'), percent: v('prp'), target: v('prt') }, now()); if (r.error) return toast(L('Nom et pourcentage (1 à 50 %) obligatoires.', 'Name and percentage (1 to 50%) required.')); save(); render(); },
+  place: () => {
+    const id = me().id, n = now(); const a = { line1: v('sad'), zip: v('szip'), city: v('scity'), country: 'France' };
+    C.adminUpdate(st, id, 'address', a, n);
+    C.adminUpdate(st, id, 'mapsUrl', 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(a.line1 + ', ' + a.zip + ' ' + a.city + ', France'), n);
+    C.adminUpdate(st, id, 'demoSpeed', Math.min(600, Math.max(1, Math.round(+v('sspeed')))), n); save(); toast(t('saved')); render();
+  },
+  checkcode: () => { const r = C.validateCode(st, v('ccode'), now()); save(); toast(r.reason === 'free' ? L('Accès libre en journée : aucun code demandé.', 'Free daytime access: no code needed.') : r.ok ? L('Code accepté.', 'Code accepted.') : L('Code refusé.', 'Code refused.')); render(); }
+};
+document.addEventListener('submit', (e) => { const f = e.target.dataset && e.target.dataset.form; if (!f || !forms[f]) return; e.preventDefault(); forms[f](); });
+
+/* ---------- Boucle temps réel ---------- */
+let sig = '';
+setInterval(() => {
+  if (!st) return;
+  const n = now();
+  const ev = C.tick(st, n);
+  const u = me();
+  if (ev.length) {
+    save();
+    ev.filter((x) => u && x.cycle.userId === u.id).forEach((x) => { const msg = t(x.cycle.type === 'wash' ? 'n_wash_end' : 'n_dry_end', { machine: x.cycle.machineId }); toast(msg); notifyPush(msg); });
+  }
+  document.querySelectorAll('[data-until]').forEach((el) => { const ms = +el.dataset.until - n; el.textContent = left(ms); if (ms <= 0 && el.dataset.reload) el.dataset.reload = 'go'; });
+  document.querySelectorAll('[data-prog]').forEach((el) => { const [a, b] = el.dataset.prog.split('|').map(Number); el.style.width = Math.min(100, (n - a) / (b - a) * 100) + '%'; });
+  const s2 = st.machines.map((m) => C.machineStatus(st, m, n).status).join('') + C.accessWindow(n).mode + (u ? st.notifications.filter((x) => x.userId === u.id && !x.read).length : '');
+  const typing = document.activeElement && /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName);
+  if ((ev.length || (sig && s2 !== sig) || document.querySelector('[data-reload=go]')) && !typing && !document.getElementById('modal')) {
+    render();
+    if (u && ev.length) { const c = ev.find((x) => x.cycle.userId === u.id && x.cycle.type === 'wash'); if (c) reviewSheet(c.cycle.id); }
+  }
+  sig = s2;
+}, 1000);
+
+const h = (location.hash || '').slice(1);
+if (PAGES[h]) ui.route = h;
+render();
+}
+
+</script>
+</body>
+</html>
